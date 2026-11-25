@@ -20,7 +20,7 @@ flowchart LR
 | **Node 26 LTS** (npm 11.10+) | Runs the visor's tools | [nodejs.org](https://nodejs.org), `brew install node@26` or `nvm install 26` | the visor |
 | **Docker Desktop** | Runs the local PostgreSQL; start it once after installing | [docs.docker.com/get-docker](https://docs.docker.com/get-docker/) | the database |
 | **GitHub CLI** | Creates the repository from the terminal | `brew install gh` or [cli.github.com](https://cli.github.com), then `gh auth login` | optional |
-| **A coding agent** | Writes code with you | [Claude Code](https://claude.com/claude-code), Codex, Cursor… | recommended |
+| **A coding agent** | Writes code with you | [Claude Code](https://claude.com/claude-code), [Codex](https://developers.openai.com/codex/quickstart/), Cursor… | recommended |
 
 !!! note "On Windows"
 

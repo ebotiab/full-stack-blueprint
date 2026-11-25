@@ -7,8 +7,8 @@ up this way.
 
 ## Your first change
 
-Open the project folder with your agent (for Claude Code, run `claude` inside it) and ask for a
-change, for example:
+Open the project folder with your agent (run `claude` for Claude Code or `codex` for Codex inside
+it, or open it in the Codex app) and ask for a change, for example:
 
 > Add an endpoint that lists bus stops near a point, with its table and migration.
 

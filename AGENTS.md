@@ -7,10 +7,10 @@ Vercel). People start with the [README](README.md) and the
 agents working on or with the template. Everything here is in English: code, docs, commit messages and pull requests.
 
 **Design principle.** The template is built for development led by coding agents: the developer
-directs and an agent such as Claude Code writes most of the code. Keep every change in that spirit:
-explicit code an agent can read and verify over abstraction that saves a person typing (hence
-asyncpg and plain SQL migrations, no ORM), commands that never prompt and end with a reliable exit
-code, and contracts the CI checks (types, OpenAPI schema, generated client). The README section
+directs and an agent such as Claude Code or Codex writes most of the code. Keep every change in
+that spirit: explicit code an agent can read and verify over abstraction that saves a person typing
+(hence asyncpg and plain SQL migrations, no ORM), commands that never prompt and end with a
+reliable exit code, and contracts the CI checks (types, OpenAPI schema, generated client). The README section
 "Built for development with coding agents" explains each choice.
 
 ## Using the template (generating or updating a project)
@@ -30,7 +30,10 @@ Neon or Logfire without the user's explicit go-ahead.
   symlink to `template/.agents/skills` (`_preserve_symlinks`). Next to the project's own skills,
   `template/.agents/skills/` holds relative symlinks to skills that dependencies ship
   (`../../backend/.venv/lib/python3.14/site-packages/<package>/.agents/skills/<name>`), broken
-  until `make setup`; the generated `scripts/check-skills.sh` (in `make check`) checks them.
+  until `make setup`; the generated `scripts/check-skills.sh` (in `make check`) checks them, and
+  that Codex and Claude Code find the same instructions (`AGENTS.md`, `CLAUDE.md`'s `@AGENTS.md`,
+  the `.claude/skills` link). The CI's `update` job runs it on this repository too
+  (`bash template/scripts/check-skills.sh .`).
   `template/.claude/settings.json` is the generated project's own (the hook that prepares a cloud
   session), not this repository's; `template/.mcp.json.jinja` and `template/.codex/` declare
   Logfire's MCP server for Claude Code and Codex.

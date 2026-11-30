@@ -85,6 +85,19 @@ The project's `AGENTS.md` writes the agreement down, because every session start
 - **It stops and reports** after three real attempts at the same failing check, instead of
   pushing through.
 
+## From a cloud session
+
+An agent can also work from a session that runs in the cloud instead of on your computer, so you
+can start a task from a phone and come back to a pull request. Such a session has no running
+Docker, an older npm and no way to download Playwright's browser. The project prepares it by
+itself: a hook in `.claude/settings.json` runs `scripts/cloud-setup.sh` when a Claude Code cloud
+session starts, which starts the image's own PostgreSQL on the project's port, points the browser
+tests at the installed Chrome and runs `make setup`. On your computer the hook does nothing.
+
+`make check` then means the same there as on your computer. The generated project's README,
+under "Cloud sessions", has the one-time set-up and what such a session must never be given
+(database connection strings, deploy tokens).
+
 ## After merging
 
 Merging into `main` deploys. A task that touches the API ends when production confirms it: the

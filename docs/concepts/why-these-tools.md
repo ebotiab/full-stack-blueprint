@@ -123,8 +123,10 @@ Two ideas explain most of the choices:
 
 **[Logfire](https://pydantic.dev/logfire)**
 :   Records what the deployed project does: each request, each query and each error, as *traces*.
-    It is how you, and the agent, see whether a deploy works. It sends nothing without a token, so
-    local development needs no account.
+    It is how you, and the agent, see whether a deploy works: the project declares Logfire's MCP
+    server, so the agent queries the traces itself ("is the commit I merged live and without
+    errors?", "what is failing?"). It sends nothing without a token, so local development needs
+    no account.
 
 **[Render](https://render.com), [FastAPI Cloud](https://fastapicloud.com), [Railway](https://railway.com) or [Vercel](https://vercel.com)**
 :   Where the API runs. Render is the default: it runs a Docker image in Frankfurt and has a free

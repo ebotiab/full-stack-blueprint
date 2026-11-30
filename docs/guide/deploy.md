@@ -16,7 +16,7 @@ names filled in. This page is the overview.
 
 | Service | What to do |
 | --- | --- |
-| **Logfire** | Logfire is how the coding agent sees production. Create a project in the region you answered (`logfire_region`; an account stays in the region where it signed up). Put a write token as `LOGFIRE_TOKEN` on the API's platform and a read token in `~/.config/<slug>/logfire-read-token` for `obs status`. For browser errors, a frontend application's token and regional URL as `VITE_LOGFIRE_TOKEN` and `VITE_LOGFIRE_BASE_URL` in Vercel. For the agent, sign in once to the MCP server the project declares: `/mcp` in Claude Code, `codex mcp login logfire` in Codex. |
+| **Logfire** | Logfire is how the coding agent sees production. Create a project in the region you answered (`logfire_region`; an account stays in the region where it signed up). Put a write token as `LOGFIRE_TOKEN` on the API's platform and a read token in `~/.config/<slug>/logfire-read-token` for `obs status`. For browser errors, a frontend application's token and regional URL as `VITE_LOGFIRE_TOKEN` and `VITE_LOGFIRE_BASE_URL` in Vercel. For the agent, sign in once to the MCP server the project declares: `/mcp` in Claude Code, `codex mcp login logfire` in Codex. A cloud session cannot sign in through a browser: it uses a read-only API key, and the project's own deploy steps say where it goes. |
 | **Neon** (with a database) | Create a project in an EU region (`aws-eu-central-1`). Use the direct connection string for Render, Railway, FastAPI Cloud and migrations; the pooled one (`-pooler`) for Vercel. |
 | **GitHub** | Protect `main` with the required checks `Backend` and `Frontend`, and allow auto-merge. |
 

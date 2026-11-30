@@ -115,8 +115,11 @@ my-app/
 ├── AGENTS.md              instructions for coding agents (CLAUDE.md points here)
 ├── Makefile               setup · dev · check · fmt · types · migrate …
 ├── .agents/skills/        agent skills: change the API, ship a change, write an issue, take
-│                          the next issue, and links to the skills FastAPI, Typer and Logfire
-│                          ship in their packages
+│                          the next issue, look at production, and links to the skills
+│                          FastAPI, Typer and Logfire ship in their packages
+├── .mcp.json, .codex/     Logfire's MCP server, declared for Claude Code and Codex
+├── .claude/               the skills again (a link) and the hook that prepares a cloud session
+├── scripts/               what the Makefile runs, and the set-up of a cloud session
 ├── backend/               the API
 │   ├── src/my_app/
 │   │   ├── api/           FastAPI app and routes
@@ -214,6 +217,7 @@ scripts/check-update.sh /tmp/fsb-update                                  # copie
 python3 scripts/check-commit-style.py                                   # both styles, saved answers and legacy updates
 scripts/check-name-lengths.sh /tmp/fsb-lengths                           # ruff for every name length
 scripts/check-github-setup.sh /tmp/fsb-github                            # make github-setup against a fake gh
+scripts/check-worktree-databases.sh /tmp/fsb-worktrees                   # worktree database names and .env, with a fake docker
 CLOUD_SESSION=1 scripts/check-combination.sh /tmp/fsb-cloud              # the cloud-session path: CI or a throwaway container only
 ```
 

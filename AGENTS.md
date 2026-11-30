@@ -31,6 +31,9 @@ Neon or Logfire without the user's explicit go-ahead.
   `template/.agents/skills/` holds relative symlinks to skills that dependencies ship
   (`../../backend/.venv/lib/python3.14/site-packages/<package>/.agents/skills/<name>`), broken
   until `make setup`; the generated `scripts/check-skills.sh` (in `make check`) checks them.
+  `template/.claude/settings.json` is the generated project's own (the hook that prepares a cloud
+  session), not this repository's; `template/.mcp.json.jinja` and `template/.codex/` declare
+  Logfire's MCP server for Claude Code and Codex.
 - `includes/readme/`: the sections of a project's documentation, as Jinja parts outside
   `template/` (so Copier never writes them). With `docs=markdown` the generated README includes
   them all; with `docs=zensical` the site's pages do, and the README stays short.
@@ -41,6 +44,8 @@ Neon or Logfire without the user's explicit go-ahead.
   template change cleanly. `scripts/check-name-lengths.sh`: generates the backend for every
   package-name length (1 to 58) and runs ruff on all of them.
   `scripts/check-project-metadata.py` checks custom package names and the generated project metadata.
+  `scripts/check-worktree-databases.sh` exercises the database names of git worktrees, the
+  Makefile's URLs and the `.env` that `db-up.sh` manages, against a fake `docker` it writes itself.
   `scripts/check-commit-style.py` checks both styles, saved answers, switching styles and updates
   from v0.10.0 (before the option); run it when changing commit guidance or the question.
   `scripts/check-github-setup.sh` runs the generated `make github-setup` against a fake `gh` and
@@ -78,7 +83,14 @@ Neon or Logfire without the user's explicit go-ahead.
 - **Before a pull request**, run `scripts/check-combination.sh` for the combinations your change
   touches (at least the defaults), `scripts/check-update.sh` when you change file layout, and
   `scripts/check-name-lengths.sh` when you change a Python line that contains an answer.
-  They take a few minutes each: run them in the background, once, at the end.
+  They take a few minutes each: run them in the background, once, at the end. The CI's `update`
+  job also runs the fast scripts, which need only git and Copier: run
+  `scripts/check-worktree-databases.sh` when you change `template/scripts/db-up.sh`, `db-name.sh`
+  or the Makefile's database variables (it fakes Docker: a new `docker` call in `db-up.sh` needs
+  an answer in that fake), and `scripts/check-commit-style.py` and `scripts/check-github-setup.sh`
+  when you change what their descriptions above name. The path without Docker
+  (`scripts/cloud-setup.sh`, that branch of `db-up.sh` and `doctor.sh`) only runs in the CI's
+  `cloud-session` job, which is not a required check: look at it before merging such a change.
 - **Library skills.** Link a skill a dependency ships (a relative symlink as above; a
   conditional name such as `{% if agent == 'x' %}name{% endif %}` works) only when its whole
   purpose fits every project that gets the link: not `logfire-setup`, `logfire-infrastructure`

@@ -66,7 +66,7 @@ answers and is only changed by `copier update` (see "Template updates").
   Vercel (`api/main.py`, `only_through_vercel`). Scripts then call the API at the visor's domain.
 {%- endif %}
 - `.agents/skills/`: skills for agents (`.claude/skills` links here). The project's own procedures
-  (`change-the-api`, `ship-a-change`) are directories; `fastapi`, `typer`{% if agent == 'pydantic_ai' %},
+  (`change-the-api`, `ship-a-change`, `write-an-issue`) are directories; `fastapi`, `typer`{% if agent == 'pydantic_ai' %},
   `building-pydantic-ai-agents`, `logfire-evals`, `logfire-gateway`{% endif %} and
   `logfire-instrumentation` are links to the skills those libraries ship in `backend/.venv`, so they
   follow the installed version (`make setup` creates their targets, `make check` checks them). Never
@@ -92,6 +92,32 @@ code, and the multi-step ones print a summary of what passed and failed.
 {%- endif %}
 
 Single checks while working: `cd backend && uv run pytest tests/test_api.py -k healthz`{% if with_frontend %}, `cd frontend && npx playwright test e2e/home.spec.ts`{% endif %}.
+
+## Issues
+
+Work is described in GitHub issues written for agents: the session that takes one has seen none
+of the conversation that produced it. Use the `write-an-issue` skill for every new issue.
+
+Every issue opens with its **level** and a few words of why (`standard: a new
+route{% if with_frontend %} and its screen, both{% endif %} covered by the skills`) and carries the matching label
+(`level:standard`). The level says how much model the task needs, so that the most capable one is spent where it matters and
+lighter ones do what they can. Whoever creates the issue chooses it, usually an agent that has
+just explored the code, which is the cheapest moment to judge it.
+
+| Level | What it is | Model and effort |
+| --- | --- | --- |
+| `light` | A small, well-specified change that follows an existing pattern in one area. | A mid-tier model at medium effort. |
+| `standard` | A feature across the API{% if with_frontend %} and a screen{% endif %} that the skills cover, or logic with real edge cases (dates, recurrences, parsing). | A high-tier model at medium effort; high effort when the issue says so. |
+| `demanding` | A decision that is expensive to get wrong: security and privacy, the data model of something new, a cross-cutting change, anything that acts for the user. | The most capable model, or the high tier at high effort, with the plan reviewed by the project's owner before any code. |
+
+The table names tiers, not models: model names age within months and each tool (Claude Code,
+Codex…) has its own. Issues and labels only ever carry the level; if the project wants the
+current model names written down, this table is the one place for them.
+
+The exit is the same at every level, `make check` and the `ship-a-change` skill: the checks, the
+typed contract and the skills carry much of the judgement, which is what makes a lighter model
+safe. Take an issue only when your model and effort cover its level. If it turns out harder than
+its level, stop and say so on the issue instead of pushing through.
 
 ## Before opening a pull request
 

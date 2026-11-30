@@ -46,7 +46,7 @@ FRONTEND_STEPS := \
 	"Visor browser tests (Playwright)::cd frontend && npx playwright test"
 {%- endif %}
 
-.PHONY: help doctor setup dev check check-backend{% if with_frontend %} check-frontend e2e schema-check{% endif %} test coverage fmt types openapi-check{% if with_database %} migrate db-up db-down{% endif %}
+.PHONY: help doctor setup github-setup dev check check-backend{% if with_frontend %} check-frontend e2e schema-check{% endif %} test coverage fmt types openapi-check{% if with_database %} migrate db-up db-down{% endif %}
 
 help: ## List the tasks
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-15s %s\n", $$1, $$2}'
@@ -67,6 +67,9 @@ setup: ## Install dependencies{% if with_database %}, start PostgreSQL, migrate{
 		"Migrations::cd backend && uv run {{ project_slug }} migrate" \
 {%- endif %}
 		"API schema{% if with_frontend %} and types{% endif %}::$(MAKE) types"
+
+github-setup: ## Create the agent workflow's labels and pinned queue issue on GitHub (needs gh; safe to repeat)
+	@bash scripts/github-setup.sh
 
 dev: ## Run the API (:$(API_PORT)){% if with_frontend %} and the visor (:$(WEB_PORT)){% endif %} with reload; Ctrl-C stops {% if with_frontend %}both{% else %}it{% endif %}
 {%- if with_database %}

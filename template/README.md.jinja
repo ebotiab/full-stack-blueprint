@@ -56,6 +56,7 @@ http://localhost:8025 (`make setup` and `make dev` start it with PostgreSQL). No
 {%- if with_database %}
 | `make migrate` | Applies new migrations (`backend/src/{{ package_name }}/db/migrations/`). |
 {%- endif %}
+| `make github-setup` | Creates the labels and the queue issue that agents work from (once; needs `gh`). |
 | `make help` | Lists every target. |
 {%- if auth == 'sessions' %}
 
@@ -188,7 +189,8 @@ public: set a spending limit at the provider.{% endif %} Logfire traces keep the
 answers{% if auth == 'none' %}, visitors' included{% endif %}; `{{ env_prefix }}AGENT_TRACE_CONTENT=false` keeps only the metadata.
 
 {% endif %}**GitHub.** Protect `main`: require pull requests and the checks `Backend` and `Frontend`, and
-allow auto-merge (Settings → General → "Allow auto-merge").
+allow auto-merge (Settings → General → "Allow auto-merge"). `make github-setup` creates the labels
+and the queue issue of [Handing work to agents](#handing-work-to-agents).
 
 {%- if auth == 'oidc' %}
 
@@ -217,7 +219,7 @@ and records for you, the short list of things it asks first, and when it stops. 
    `write-an-issue` skill. Each issue states its level, which says how much model it needs, and
    "Done when", which is what you will get. Read that part before approving.
 2. **Approve.** Add the label `approved` (`gh issue edit <number> --add-label approved`, or on the
-   issue's page) and list the issue in the pinned queue issue, in the order you want. Without the
+   issue's page) and list the issue in the pinned "Queue" issue, in the order you want. Without the
    label an issue is an idea that no session takes; `parked` says not now.
 3. **Start a session on the next one.** Open the project with your agent, with a model that
    matches the issue's level, and say "take the next approved issue" or "take issue 12". One
@@ -228,15 +230,38 @@ and records for you, the short list of things it asks first, and when it stops. 
    not finish says on the issue what it tried and what fails, and labels it `parked`: answer
    there, then take `parked` off for the next session.
 
-Create the labels and the queue issue once per repository:
+Create the labels and the queue issue once per repository, with `gh` signed in:
 
 ```bash
-gh label create approved --color 0e8a16 --description "The owner approved it: an agent takes it without asking"
-gh label create parked --color d4c5f9 --description "Not now"
-gh label create queue --color 1d76db --description "The order in which approved issues are taken"
-gh issue create --title "Queue" --label queue --body "Approved issues, in the order to take them:"
-gh issue pin <the number it printed>
+make github-setup   # level:light, level:standard, level:demanding, approved, parked, queue, and the pinned "Queue" issue
 ```
+
+It only creates what is missing, so it is safe to run again. New issues can also be written on
+GitHub's page: the "Task" form asks for the same sections the agents write.
+
+### Running the queue while you are away
+
+The template ships no orchestrator and no always-on service: in a one-person project your
+attention is the limit, not the number of agents. Two ways to keep the queue moving, both with
+the `take-the-next-issue` skill as the whole prompt:
+
+- **A cloud or background session per issue, started by hand.** Start one on this repository
+  with the prompt "use the take-the-next-issue skill" (or "take issue 12"). It needs the
+  repository, GitHub access that can read issues and open and merge pull requests, and an
+  environment where `make setup` and `make check` pass{% if with_database %}, which includes Docker for the local
+  PostgreSQL{% endif %}. Where `make check` cannot run, tell the session to open the pull request and stop
+  instead of merging: merging deploys.
+- **A scheduled session.** Your agent's scheduler, or a timer on a machine of yours that starts
+  the agent without a terminal, runs the same prompt every few hours, with the levels that
+  session may take ("take the next approved issue of level light or standard"). It takes one
+  issue per run and ends.
+
+Run one at a time: two sessions that both {% if with_database %}add a migration or {% endif %}change the API collide on
+{% if with_database %}migration numbers and {% endif %}the generated API files, and every merge is a deploy you want to be able to tell
+apart. To stop it, turn the schedule off; or take `approved` off the issues, since a session that
+finds nothing approved ends without doing anything; `parked` holds back a single issue. Give
+these sessions GitHub access only: no cloud or database credentials. What needs them is on the
+"Ask first" list of `AGENTS.md`, and a session that reaches it stops and writes to you on the issue.
 
 ## Skills for coding agents
 

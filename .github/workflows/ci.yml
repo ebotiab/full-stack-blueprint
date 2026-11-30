@@ -134,5 +134,7 @@ jobs:
         run: scripts/check-worktree-databases.sh "$RUNNER_TEMP/worktree-databases"
       - name: Check commit styles and saved answers across updates
         run: python3 scripts/check-commit-style.py
+      - name: Check the GitHub set-up against a fake gh
+        run: scripts/check-github-setup.sh "$RUNNER_TEMP/github-setup"
       - name: Generate, change the template, update
         run: scripts/check-update.sh "$RUNNER_TEMP/update"

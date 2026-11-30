@@ -41,11 +41,14 @@ usually the project name, whether it needs the visor and the database, and the d
    `backend/openapi.json`, `frontend/src/api/schema.d.ts`), using the generated commit style.
 7. If the user wants it on GitHub, create the repository (ask public or private), push, and tell
    them to protect `main` with the required checks `Backend` and `Frontend` and to allow auto-merge.
+   Then `make github-setup` creates the labels and the pinned queue issue that agents work from
+   (it only adds what is missing).
 
 From here the project's own `AGENTS.md` and skills (`ship-a-change`, `change-the-api`,
-`write-an-issue`) apply. Work left for later goes into issues that state their level (`light`,
-`standard`, `demanding`: the project's `AGENTS.md`, "Issues"); the `write-an-issue` skill creates
-the three `level:` labels the first time it needs them.
+`write-an-issue`, `take-the-next-issue`) apply. Work left for later goes into issues that state
+their level (`light`, `standard`, `demanding`) and when they are done; the user approves one with
+the `approved` label, and a new session takes the next (the project's README, "Handing work to
+agents").
 
 ## Update an existing project
 

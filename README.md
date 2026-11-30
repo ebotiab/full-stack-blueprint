@@ -94,7 +94,7 @@ gives a clear verdict the agent can act on without asking.
 | **Commands that never ask** | Every `make` target runs without prompts and ends with a reliable exit code and a summary of what passed and failed. |
 | **Instructions in the repository** | Each project has an `AGENTS.md` (Claude Code reads it through `CLAUDE.md`; Codex, Cursor and others read it directly), skills for its usual tasks, such as changing the API or shipping a change, and links to the skills that FastAPI, Typer and Logfire ship in their packages, so the agent follows the versions the project has installed. |
 | **Issues that say how much model they need** | Work is written as GitHub issues for agents, and each one states a level (`light`, `standard`, `demanding`) that `AGENTS.md` maps to a model tier and effort. The most capable model goes where a mistake is expensive, lighter ones do the rest, and the same checks guard every level. |
-| **A way of working that every session can read** | Each task runs in a new session that has seen no earlier conversation, so the project's `AGENTS.md` says how work flows: issues with checkable "Done when" criteria, a label that means you approved one, what the agent decides alone and records in the pull request, the short list it asks first, and when it stops and reports. |
+| **A way of working that every session can read** | Each task runs in a new session that has seen no earlier conversation, so the project's `AGENTS.md` says how work flows: issues with checkable "Done when" criteria, a label that means you approved one, what the agent decides alone and records in the pull request, the short list it asks first, and when it stops and reports. `make github-setup` creates the labels and the pinned queue issue, and the `take-the-next-issue` skill is the whole prompt of a session that works from it, started by you or by a schedule. |
 | **Worktrees that run side by side** | Agents often work in several git worktrees of one project at once. They share the project's one local PostgreSQL, each worktree with its own databases, and the browser tests take a free port, so their `make setup` and `make check` runs never collide. |
 | **Production the agent can check** | `obs status` reads the traces in Logfire and tells whether a commit is deployed and serving without errors, so a task ends when production confirms it. |
 
@@ -106,8 +106,9 @@ A project generated with the defaults, here called `my-app`:
 my-app/
 ├── AGENTS.md              instructions for coding agents (CLAUDE.md points here)
 ├── Makefile               setup · dev · check · fmt · types · migrate …
-├── .agents/skills/        agent skills: change the API, ship a change, write an issue, and
-│                          links to the skills FastAPI, Typer and Logfire ship in their packages
+├── .agents/skills/        agent skills: change the API, ship a change, write an issue, take
+│                          the next issue, and links to the skills FastAPI, Typer and Logfire
+│                          ship in their packages
 ├── backend/               the API
 │   ├── src/my_app/
 │   │   ├── api/           FastAPI app and routes
@@ -121,7 +122,7 @@ my-app/
 │   └── e2e/               Playwright browser tests
 ├── docker-compose.yml     local PostgreSQL (optional)
 ├── render.yaml            deploy config for the chosen target
-└── .github/               CI and Dependabot
+└── .github/               CI, Dependabot and the issue form
 ```
 
 <details>
@@ -305,7 +306,9 @@ for the search by name"). Each issue it writes states its level (`light`, `stand
 `demanding`), so you can start the session that takes it with a model to match: the project's
 `AGENTS.md`, "Issues", has the table. Each issue also says when it is done, in criteria a test can
 check. You approve the ones you want with a label and tell a new session to take the next one; the
-project's README, "Handing work to agents", has your side of it in four steps.
+project's README, "Handing work to agents", has your side of it in four steps, the one command
+that prepares the repository on GitHub (`make github-setup`) and how to run the queue while you
+are away.
 
 ### 8. Deploy, when you are ready
 
@@ -667,11 +670,12 @@ scripts/check-combination.sh /tmp/fsb-b --data api_deploy=railway --data type_ch
 scripts/check-update.sh /tmp/fsb-update                                  # copier update applies cleanly
 python3 scripts/check-commit-style.py                                   # both styles, saved answers and legacy updates
 scripts/check-name-lengths.sh /tmp/fsb-lengths                           # ruff for every name length
+scripts/check-github-setup.sh /tmp/fsb-github                            # make github-setup against a fake gh
 ```
 
 The CI (`.github/workflows/ci.yml`) runs five combinations that cover every value of every option,
 including default Gitmoji and plain messages in the Vercel/no-database row, plus the name-length
-and update checks (including commit-style persistence), on every pull request and every Monday: a new
+and update checks (including commit-style persistence and the GitHub set-up), on every pull request and every Monday: a new
 release of a dependency can break new projects without any commit here.
 Agents working on the template read [AGENTS.md](AGENTS.md).
 

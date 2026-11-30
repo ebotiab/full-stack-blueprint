@@ -94,6 +94,7 @@ gives a clear verdict the agent can act on without asking.
 | **Commands that never ask** | Every `make` target runs without prompts and ends with a reliable exit code and a summary of what passed and failed. |
 | **Instructions in the repository** | Each project has an `AGENTS.md` (Claude Code reads it through `CLAUDE.md`; Codex, Cursor and others read it directly), skills for its usual tasks, such as changing the API or shipping a change, and links to the skills that FastAPI, Typer and Logfire ship in their packages, so the agent follows the versions the project has installed. |
 | **Issues that say how much model they need** | Work is written as GitHub issues for agents, and each one states a level (`light`, `standard`, `demanding`) that `AGENTS.md` maps to a model tier and effort. The most capable model goes where a mistake is expensive, lighter ones do the rest, and the same checks guard every level. |
+| **A way of working that every session can read** | Each task runs in a new session that has seen no earlier conversation, so the project's `AGENTS.md` says how work flows: issues with checkable "Done when" criteria, a label that means you approved one, what the agent decides alone and records in the pull request, the short list it asks first, and when it stops and reports. |
 | **Worktrees that run side by side** | Agents often work in several git worktrees of one project at once. They share the project's one local PostgreSQL, each worktree with its own databases, and the browser tests take a free port, so their `make setup` and `make check` runs never collide. |
 | **Production the agent can check** | `obs status` reads the traces in Logfire and tells whether a commit is deployed and serving without errors, so a task ends when production confirms it. |
 
@@ -302,7 +303,9 @@ why it works this way.
 For work you want to hand out later, ask the agent to write it as issues instead ("write an issue
 for the search by name"). Each issue it writes states its level (`light`, `standard` or
 `demanding`), so you can start the session that takes it with a model to match: the project's
-`AGENTS.md`, "Issues", has the table.
+`AGENTS.md`, "Issues", has the table. Each issue also says when it is done, in criteria a test can
+check. You approve the ones you want with a label and tell a new session to take the next one; the
+project's README, "Handing work to agents", has your side of it in four steps.
 
 ### 8. Deploy, when you are ready
 

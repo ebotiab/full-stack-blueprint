@@ -43,6 +43,7 @@ mkdir "$work/bin"
 cat > "$work/bin/docker" <<'STUB'
 #!/usr/bin/env bash
 case "$*" in
+  info) exit 0 ;;
   'compose up '*) exit 0 ;;
   'compose exec -T postgres psql '*) cat >/dev/null; echo 1 ;;
   *) exit 1 ;;

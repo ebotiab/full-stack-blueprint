@@ -30,6 +30,9 @@ usually the project name, whether it needs the visor and the database, and the d
    `commit_style=gitmoji` is the default for commit subjects, PR titles and squash subjects.
    Add `--data commit_style=plain` when the user wants messages without emojis. Copier saves
    the choice in `.copier-answers.yml`; the generated `AGENTS.md` is the source of truth.
+   Add `--data docs=zensical` when the user wants a documentation website: it generates `docs/`,
+   `zensical.toml` and a workflow that publishes to GitHub Pages (turning Pages on is a manual
+   step; never do it without the user's go-ahead). The default, `markdown`, is the README alone.
 3. Commit the generated files before anything else (Copier's updates rely on git history):
    `git init -b main && git add -A && git commit -m "✨ Generate from full-stack-blueprint"`.
    With `commit_style=plain`, use `Generate from full-stack-blueprint` instead.

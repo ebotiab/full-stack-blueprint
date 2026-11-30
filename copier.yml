@@ -121,6 +121,18 @@ commit_style:
     "Gitmoji: one emoji followed by an English summary": gitmoji
     "Plain: an English summary without emojis": plain
 
+# Documentation for the people who use the project. `markdown` (default): the README is the
+# documentation, with nothing to build or host. `zensical`: also a documentation site in docs/,
+# built by Zensical (the successor of Material for MkDocs, by the same team; FastAPI's own docs use
+# it), checked by `make check` and published to GitHub Pages by a workflow.
+docs:
+  type: str
+  help: Documentation of the project.
+  default: markdown
+  choices:
+    "Markdown: the README, nothing to build": markdown
+    "Zensical: also a documentation site in docs/, published to GitHub Pages": zensical
+
 with_frontend:
   type: bool
   help: Include the visor (Vite + React + TypeScript in frontend/) that calls the API through a typed client.

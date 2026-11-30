@@ -1,0 +1,28 @@
+# Deployment
+
+| Part | Where it runs |
+| --- | --- |
+| API | {% if api_deploy == 'render' %}Render{% elif api_deploy == 'railway' %}Railway{% elif api_deploy == 'fastapi_cloud' %}FastAPI Cloud{% else %}Vercel{% endif %} |
+{%- if with_frontend %}
+| Visor | Vercel |
+{%- endif %}
+{%- if with_database %}
+| Database | Neon (PostgreSQL) |
+{%- endif %}
+| Traces and errors | Logfire |
+| This site | GitHub Pages |
+
+## How a change reaches production
+
+```mermaid
+flowchart LR
+    pr["Pull request"] --> ci["CI runs<br/>make check"]
+    ci --> main["Merge into main"]
+    main --> deploy["Deploy"]
+```
+
+Merging into `main` deploys: nothing is deployed by hand. The one-time set-up of each platform
+(accounts, secrets, environment variables) is in the
+[README](https://github.com/{{ github_repo }}#deploy).
+
+<!-- Add here the production addresses and what to look at when something fails. -->

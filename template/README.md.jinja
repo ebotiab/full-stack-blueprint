@@ -56,6 +56,9 @@ http://localhost:8025 (`make setup` and `make dev` start it with PostgreSQL). No
 {%- if with_database %}
 | `make migrate` | Applies new migrations (`backend/src/{{ package_name }}/db/migrations/`). |
 {%- endif %}
+{%- if docs == 'zensical' %}
+| `make docs` | Serves the documentation site (`docs/`) on http://localhost:8001 with live reload. |
+{%- endif %}
 | `make github-setup` | Creates the labels and the queue issue that agents work from (once; needs `gh`). |
 | `make help` | Lists every target. |
 {%- if auth == 'sessions' %}
@@ -263,6 +266,34 @@ finds nothing approved ends without doing anything; `parked` holds back a single
 these sessions GitHub access only: no cloud or database credentials. What needs them is on the
 "Ask first" list of `AGENTS.md`, and a session that reaches it stops and writes to you on the issue.
 
+{% if docs == 'zensical' -%}
+## Documentation
+
+The project has a documentation site for the people who use it: Markdown pages in `docs/`, built
+by [Zensical](https://zensical.org) (`zensical.toml` has the title, the menu and the theme).
+
+```bash
+make docs         # serve it on http://localhost:8001; it reloads as you save
+make docs-build   # build it into site/ (part of make check; fails on a broken link)
+```
+
+To add a page, create `docs/<name>.md` and list it under `nav` in `zensical.toml`. Pages can use
+notes (`!!! note`), tabs, highlighted code and Mermaid diagrams;
+[Zensical's authoring guide](https://zensical.org/docs/authoring/markdown/) shows each.
+
+`.github/workflows/docs.yml` publishes the site to GitHub Pages at
+<https://{{ github_repo.split('/')[0] | lower }}.github.io/{{ github_repo.split('/')[1] }}/> on every push to `main` that changes it. Turn
+Pages on once: in the repository's Settings → Pages, choose **GitHub Actions** as the source, or run
+
+```bash
+gh api -X POST repos/{{ github_repo }}/pages -f build_type=workflow
+```
+
+Until then the workflow builds the site and skips the deploy. GitHub Pages is public; for a
+private repository it needs a paid GitHub plan. With a custom domain, change `site_url` in
+`zensical.toml`.
+
+{% endif -%}
 ## Skills for coding agents
 
 `.agents/skills/` (also `.claude/skills/`) gives agents the project's own procedures and links to

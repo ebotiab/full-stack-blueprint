@@ -33,7 +33,8 @@ BACKEND_STEPS := \
 	"Python types ({{ type_checker }})::cd backend && uv run {{ 'ty check' if type_checker == 'ty' else 'pyright' }}" \
 	"OpenAPI schema up to date (backend/openapi.json)::$(MAKE) openapi-check" \
 	"Python tests (pytest{{ ' + PostgreSQL' if with_database }})::cd backend && {% if with_database %}{{ env_prefix }}TEST_DATABASE_URL='$(TEST_DATABASE_URL)' {% endif %}uv run pytest" \
-	"Library skills resolve (.agents/skills)::bash scripts/check-skills.sh"
+	"Library skills resolve (.agents/skills)::bash scripts/check-skills.sh"{% if docs == 'zensical' %} \
+	"Docs build (zensical)::$(MAKE) docs-build"{% endif %}
 {%- if with_frontend %}
 
 FRONTEND_STEPS := \
@@ -46,7 +47,7 @@ FRONTEND_STEPS := \
 	"Visor browser tests (Playwright)::cd frontend && npx playwright test"
 {%- endif %}
 
-.PHONY: help doctor setup github-setup dev check check-backend{% if with_frontend %} check-frontend e2e schema-check{% endif %} test coverage fmt types openapi-check{% if with_database %} migrate db-up db-down{% endif %}
+.PHONY: help doctor setup github-setup dev check check-backend{% if with_frontend %} check-frontend e2e schema-check{% endif %} test coverage fmt types openapi-check{% if with_database %} migrate db-up db-down{% endif %}{% if docs == 'zensical' %} docs docs-build{% endif %}
 
 help: ## List the tasks
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-15s %s\n", $$1, $$2}'
@@ -84,7 +85,7 @@ dev: ## Run the API (:$(API_PORT)){% if with_frontend %} and the visor (:$(WEB_P
 	@cd backend && uv run uvicorn {{ package_name }}.api.main:app --reload --port $(API_PORT)
 {%- endif %}
 
-check: ## Everything the CI checks: format, lint, types, API contract, tests{% if with_frontend %}, build, Playwright{% endif %}
+check: ## Everything the CI checks: format, lint, types, API contract, tests{% if docs == 'zensical' %}, docs{% endif %}{% if with_frontend %}, build, Playwright{% endif %}
 {%- if with_database %}
 	@$(MAKE) db-up
 {%- endif %}
@@ -152,4 +153,14 @@ db-up: ## Start the local PostgreSQL{% if email == 'smtp' %} and Mailpit (http:/
 
 db-down: ## Stop the local PostgreSQL{% if email == 'smtp' %} and Mailpit{% endif %} for every checkout (the data stays in a Docker volume)
 	@docker compose stop postgres{% if email == 'smtp' %} mailpit{% endif %}
+{%- endif %}
+{%- if docs == 'zensical' %}
+
+DOCS_PORT ?= 8001
+
+docs: ## Serve the documentation site (docs/) on :$(DOCS_PORT) with live reload
+	@cd backend && uv run zensical serve --config-file ../zensical.toml --dev-addr localhost:$(DOCS_PORT)
+
+docs-build: ## Build the documentation site into site/; fails on warnings such as a broken link
+	@cd backend && uv run zensical build --strict --config-file ../zensical.toml
 {%- endif %}

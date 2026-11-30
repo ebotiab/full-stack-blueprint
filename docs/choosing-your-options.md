@@ -210,6 +210,15 @@ template's style.
 | A chat screen and conversation history for the agent | Pydantic AI's adapter for the AI SDK's `useChat` in the visor; a table of messages |
 | Real-time updates | Server-sent events from FastAPI (not on `vercel`, whose functions end with the request) |
 
+## Documentation
+
+`docs=markdown`, the default, keeps the README as the project's documentation: nothing to build
+and nothing to host. Choose `--data docs=zensical` when people other than its developers will
+read about the project (users of a public API, a team that operates it, an open-source
+audience): it adds a documentation site in `docs/`, built by [Zensical](https://zensical.org),
+checked by `make check` and published to GitHub Pages. Skip it for a prototype or an internal
+tool with a handful of users; adding it later is one `copier update`.
+
 ## Commit style
 
 `commit_style=gitmoji` adds one emoji to an English summary in commits, PR titles and final

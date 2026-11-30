@@ -340,6 +340,7 @@ Which answers suit which project: [🧭 Choosing your options](docs/choosing-you
 | `description` | `A FastAPI API with a React visor.` | one sentence |
 | `github_repo` | `your-github-user/<slug>` | `owner/name`; used for links, Logfire and Railway |
 | `commit_style` | `gitmoji` | `gitmoji` (one emoji + English summary), `plain` (English summary without emojis); commits, PR titles and squash subjects |
+| `docs` | `markdown` | `markdown` (the README), `zensical` (also a documentation site in `docs/`, published to GitHub Pages) |
 | `with_frontend` | `true` | include the visor |
 | `ui` | `tailwind` | `tailwind` (Tailwind CSS 4), `css` (one plain stylesheet); asked only with a visor |
 | `with_database` | `true` | include PostgreSQL |
@@ -483,6 +484,30 @@ its typed client like any other, and history is a table away when the project ne
 </details>
 
 <details>
+<summary><b>What <code>docs: zensical</code> adds</b></summary>
+
+A documentation site for the people who use the project, next to the README, built by
+[Zensical](https://zensical.org): the static site generator from the team behind Material for
+MkDocs, which is now in maintenance mode, and the one FastAPI's own documentation uses.
+
+- **Pages** in `docs/` as Markdown, with a skeleton to fill in: home, getting started,
+  architecture (with a diagram of the project's parts), API and deployment. `zensical.toml` has
+  the title, the menu and the theme (light and dark, search, an "edit this page" link).
+- **Commands**: `make docs` serves the site with live reload; `make docs-build` builds it and
+  fails on warnings such as a broken link. It is a step of `make check`, so the CI builds the
+  site on every pull request that touches it.
+- **Publishing**: `.github/workflows/docs.yml` deploys to GitHub Pages on every push to `main`
+  that changes the site. Turning Pages on is one manual step; until then the workflow builds and
+  skips the deploy.
+- **Dependencies**: `zensical` in the backend's `dev` group, so it is locked in `uv.lock`, waits
+  7 days like every other release and never reaches the production image.
+
+`markdown` stays the default: a README is enough for most projects, and
+`copier update --defaults --data docs=zensical` adds the site later.
+
+</details>
+
+<details>
 <summary><b>What each deploy target generates</b></summary>
 
 | `api_deploy` | Files | Migrations run | Deployed commit read from |
@@ -562,6 +587,8 @@ For every project:
 - **Agent** (with `agent: pydantic_ai`): the model provider's key on the API's platform,
   `ANTHROPIC_API_KEY` for the default model or the variable of the provider in `<PREFIX>AI_MODEL`
   (`OPENAI_API_KEY`, `PYDANTIC_AI_GATEWAY_API_KEY`), and a spending limit at the provider.
+- **Documentation site** (with `docs: zensical`): in the repository's Settings → Pages, choose
+  "GitHub Actions" as the source. GitHub Pages is public; a private repository needs a paid plan.
 - **Background jobs** (with `jobs: postgres`, except on Railway): a `CRON_SECRET` on the API's
   platform and in GitHub, and the repository variable `API_URL`, for `jobs-tick.yml`.
 
@@ -674,7 +701,8 @@ scripts/check-github-setup.sh /tmp/fsb-github                            # make 
 ```
 
 The CI (`.github/workflows/ci.yml`) runs five combinations that cover every value of every option,
-including default Gitmoji and plain messages in the Vercel/no-database row, plus the name-length
+including default Gitmoji and plain messages in the Vercel/no-database row and the documentation
+site in the Railway and API-only rows, plus the name-length
 and update checks (including commit-style persistence and the GitHub set-up), on every pull request and every Monday: a new
 release of a dependency can break new projects without any commit here.
 Agents working on the template read [AGENTS.md](AGENTS.md).

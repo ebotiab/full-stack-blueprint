@@ -1,0 +1,42 @@
+# Getting started
+
+From a fresh clone to the project running on your machine.
+
+## What you need
+
+| Tool | What it does |
+| --- | --- |
+| [uv](https://docs.astral.sh/uv/) | Runs Python and installs its packages |
+{%- if with_frontend %}
+| [Node 26](https://nodejs.org) | Runs the visor's tools |
+{%- endif %}
+{%- if with_database %}
+| [Docker](https://docs.docker.com/get-docker/) | Runs the local PostgreSQL |
+{%- endif %}
+
+## Run it
+
+```bash
+make doctor   # checks the tools and says how to fix what is missing
+make setup    # installs everything{% if with_database %}, starts PostgreSQL, migrates{% endif %}
+make dev      # runs the project with reload
+```
+
+| What | Where |
+| --- | --- |
+{%- if with_frontend %}
+| The visor | http://127.0.0.1:5173 |
+{%- endif %}
+| The API | http://127.0.0.1:8000/api |
+| Interactive API reference | http://127.0.0.1:8000/docs |
+
+Nothing needs credentials locally.
+
+## Check it
+
+```bash
+make check
+```
+
+It runs everything the CI runs and ends with a summary, one line per step. `make help` lists
+every other command.

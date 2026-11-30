@@ -23,6 +23,11 @@ The words these pages use, in plain terms.
 :   A service that runs the project's checks automatically on every pull request. Here, GitHub
     Actions.
 
+**Cloud session**
+:   A session of a coding agent that runs on a machine in the cloud instead of on your computer,
+    so you can start a task from a phone and come back to a pull request. The project prepares
+    such a machine by itself (`scripts/cloud-setup.sh`).
+
 **CLI (command-line interface)**
 :   A program you use by typing commands in a terminal.
 
@@ -50,6 +55,10 @@ The words these pages use, in plain terms.
 **Lockfile**
 :   A file with the exact version of every installed package (`uv.lock`, `package-lock.json`), so
     that every machine installs the same.
+
+**MCP server**
+:   A service an agent can call as a tool, through the Model Context Protocol. The project
+    declares Logfire's, so the agent can query what production is doing instead of guessing.
 
 **Migration**
 :   A change to the structure of the database, such as a new table or column. Here, a numbered

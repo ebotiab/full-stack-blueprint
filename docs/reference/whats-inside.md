@@ -7,8 +7,11 @@ my-app/
 ├── AGENTS.md              instructions for coding agents (CLAUDE.md points here)
 ├── Makefile               setup · dev · check · fmt · types · migrate …
 ├── .agents/skills/        agent skills: change the API, ship a change, write an issue, take
-│                          the next issue, and links to the skills FastAPI, Typer and Logfire
-│                          ship in their packages
+│                          the next issue, look at production, and links to the skills
+│                          FastAPI, Typer and Logfire ship in their packages
+├── .mcp.json, .codex/     Logfire's MCP server, declared for Claude Code and Codex
+├── .claude/               the skills again (a link) and the hook that prepares a cloud session
+├── scripts/               what the Makefile runs, and the set-up of a cloud session
 ├── backend/               the API
 │   ├── src/my_app/
 │   │   ├── api/           FastAPI app and routes
@@ -51,6 +54,14 @@ my-app/
     only touch the lockfiles while the version ranges allow it (so they do not conflict with
     `copier update`), a 7-day wait before any new release is installed (Dependabot, uv, npm), and
     VS Code settings that match the checks.
+
+**For coding agents**
+:   An `AGENTS.md` with the layout, the commands and the way of working; skills for the usual
+    tasks (changing the API, shipping a change, writing an issue, taking the next approved one,
+    looking at production); an issue form, labels and a queue on GitHub (`make github-setup`);
+    Logfire's MCP server declared for Claude Code and Codex, so the agent can query production;
+    and a hook that prepares a cloud session, where there is no Docker.
+    [Work with a coding agent](../guide/work-with-an-agent.md) shows them in use.
 
 **Optional parts**
 :   Sign-in (`auth`), outgoing email (`email`), background jobs (`jobs`), an LLM agent (`agent`)

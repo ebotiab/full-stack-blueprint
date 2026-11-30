@@ -21,6 +21,7 @@ scripts/check-update.sh /tmp/fsb-update                 # copier update applies 
 python3 scripts/check-commit-style.py                   # both styles, saved answers, legacy updates
 scripts/check-name-lengths.sh /tmp/fsb-lengths          # ruff for every name length
 scripts/check-github-setup.sh /tmp/fsb-github           # make github-setup against a fake gh
+scripts/check-worktree-databases.sh /tmp/fsb-worktrees  # worktree database names and .env, with a fake docker
 CLOUD_SESSION=1 scripts/check-combination.sh /tmp/fsb-c # a cloud session's path: CI or a throwaway container
 ```
 

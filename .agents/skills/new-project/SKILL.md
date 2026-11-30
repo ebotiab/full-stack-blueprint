@@ -49,7 +49,8 @@ the region of their Logfire account when it is not the EU one.
    (it only adds what is missing).
 
 From here the project's own `AGENTS.md` and skills (`ship-a-change`, `change-the-api`,
-`write-an-issue`, `take-the-next-issue`) apply. Work left for later goes into issues that state
+`write-an-issue`, `take-the-next-issue`, `look-at-production`) apply. A cloud session prepares
+itself there (`scripts/cloud-setup.sh`, run by a hook), so `make check` works in one too. Work left for later goes into issues that state
 their level (`light`, `standard`, `demanding`) and when they are done; the user approves one with
 the `approved` label, and a new session takes the next (the project's README, "Handing work to
 agents").

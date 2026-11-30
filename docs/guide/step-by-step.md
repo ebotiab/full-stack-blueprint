@@ -54,6 +54,7 @@ The template asks a few questions, and every one has a default
 | `with_frontend`, `with_database` | `true` | Keep both unless you want an API without a visor or without PostgreSQL. |
 | `auth`, `email`, `jobs` | `none` | Sign-in (`sessions`: your own accounts; `oidc`: an identity provider), outgoing email (`smtp`) and background jobs (`postgres`). |
 | `api_deploy` | `render` | Where the API runs in production. |
+| `logfire_region` | `eu` | The region of your Logfire account, `eu` or `us`. An account stays in the region where it signed up, so answer with the one you have. |
 
 !!! tip "Not sure which answers fit your project?"
 
@@ -61,7 +62,7 @@ The template asks a few questions, and every one has a default
     (internal tool, SaaS, API for scripts…), a decision tree and, for each option, when it pays
     off and when to skip it.
 
-You can change any answer later: see [Update a project](update.md).
+You can change an answer later: see [Update a project](update.md).
 
 ## 3. Generate the project
 

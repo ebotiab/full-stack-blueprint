@@ -179,6 +179,12 @@ The visor always goes on Vercel and proxies `/api`, so the browser sees a single
 
 Every target has a free or trial way to start, and the deploy files of the others are not generated.
 
+### 🔭 `logfire_region`: where your Logfire account lives
+
+`eu` (default) or `us`. Logfire is how the coding agent sees production, and the project declares
+Logfire's MCP server for the region you choose. An account stays in the region where it signed
+up, so answer with the one you have; a new account can pick either.
+
 ### 🧰 `type_checker`: leave the default
 
 `pyright` (default) matches VS Code's Pylance. `ty` is faster but still a 0.0.x beta. Projects on

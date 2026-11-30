@@ -101,5 +101,10 @@ under "Cloud sessions", has the one-time set-up and what such a session must nev
 ## After merging
 
 Merging into `main` deploys. A task that touches the API ends when production confirms it: the
-agent runs `obs status`, which reads the traces in Logfire and says whether the commit is live
-and serving without errors.
+agent looks in Logfire, where the API sends a trace of every request, and says whether the commit
+is live and serving without errors. It reaches Logfire through the MCP server the project
+declares (`.mcp.json` for Claude Code, `.codex/config.toml` for Codex), and the
+`look-at-production` skill tells it what to ask: is the new commit clean, what is failing, what
+is slow, what did the browser report. Sign in to that server once (`/mcp` in Claude Code,
+`codex mcp login logfire` in Codex). From a terminal, `obs status` answers the first question
+with an exit code.

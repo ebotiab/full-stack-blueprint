@@ -18,12 +18,31 @@ them from `backend/` with those variables set: `uv run {{ project_slug }} send-t
 `{{ env_prefix }}CRON_SECRET` on the API's platform{% if api_deploy == 'vercel' %} (or `CRON_SECRET`, the name Vercel Cron reads){% endif %} and as the repository secret `CRON_SECRET` in GitHub; add the repository
 variable `API_URL` with the address that serves `/api`. `jobs-tick.yml` then runs every 10 minutes.
 
-{% endif %}**Logfire.** Create a project at https://logfire.pydantic.dev. Create a **write token** (Settings →
-Write tokens) for the API's `LOGFIRE_TOKEN`, and a **read token** (Settings → Read tokens) for
-`{{ project_slug }} obs status`: save it in `~/.config/{{ project_slug }}/logfire-read-token` or export it as `LOGFIRE_READ_TOKEN`.
-{%- if with_frontend %} For browser errors,
-create a frontend application in the project (Frontend → Applications) and set the two values it generates in Vercel:
-its restricted token as `VITE_LOGFIRE_TOKEN` and the URL of the project's region as `VITE_LOGFIRE_BASE_URL`.{% endif %}
+{% endif %}**Logfire.** Logfire is how your coding agent sees production: the API sends a trace of every
+request{% if with_frontend %}, the visor sends the errors of the browser{% endif %}, and the agent queries them through Logfire's MCP
+server instead of guessing ("is the commit I merged live and without errors?", "what failed at
+21:40?"). Create a project at https://logfire.pydantic.dev in the **{{ logfire_region | upper }}** region: the project was
+generated for it (`logfire_region` in `.copier-answers.yml`), and a Logfire account stays in the
+region where it signed up. If Logfire then offers a prompt to paste to your coding agent, skip
+it: this project is already instrumented. What to create there:
+
+- A **write token** (Settings → Write tokens): `LOGFIRE_TOKEN` on the API's platform.
+- A **read token** (Settings → Read tokens) for `{{ project_slug }} obs status`: save it in
+  `~/.config/{{ project_slug }}/logfire-read-token` or export it as `LOGFIRE_READ_TOKEN`.
+{%- if with_frontend %}
+- A **frontend application** (Frontend → Applications), for browser errors. Set the two values
+  it generates in Vercel: its restricted token as `VITE_LOGFIRE_TOKEN` and the region's URL,
+  `https://logfire-{{ logfire_region }}.pydantic.dev`, as `VITE_LOGFIRE_BASE_URL`. The visor sends only the traces that
+  had an error, so healthy browser traffic does not show up: `frontend/src/telemetry.ts` says
+  which two lines to remove to see it.
+{%- endif %}
+- **Access for the agent.** The MCP server is declared in `.mcp.json` (Claude Code) and
+  `.codex/config.toml` (Codex). On your computer it signs in through the browser the first time:
+  `/mcp` in Claude Code, `codex mcp login logfire` in Codex. A cloud session cannot open a
+  browser: it needs an **API key** (Settings → API Keys) with the scope `project:read`, plus
+  `project:read_alert` to see issues; [Cloud sessions]({{ cloud_link | default('#cloud-sessions') }}) says where it goes.
+
+For an account in the other region, run `copier update --defaults --data logfire_region={{ 'us' if logfire_region == 'eu' else 'eu' }}`.
 {%- if api_deploy == 'render' %}
 
 **API (Render).** Dashboard → New → Blueprint → this repository. Render reads `render.yaml`
@@ -92,6 +111,8 @@ if the provider allows patterns, the preview URLs as redirect and logout URLs, a
 `printf '%s\n' "$PASSWORD" | DATABASE_URL="<Neon direct URL>" uv run {{ project_slug }} users create --email … --admin` from `backend/`.
 {%- endif %}
 
-**After a deploy.** `cd backend && uv run {{ project_slug }} obs status --commit <sha> --wait 15` says when the commit is live
-and lists any error since.
+**After a deploy.** Ask your agent whether the commit is live and without errors: it looks in
+Logfire (the `look-at-production` skill). From your terminal,
+`cd backend && uv run {{ project_slug }} obs status --commit <sha> --wait 15` says when the commit is live and
+lists any error since.
 {#- No trailing newline: the file that includes this one decides the spacing. -#}

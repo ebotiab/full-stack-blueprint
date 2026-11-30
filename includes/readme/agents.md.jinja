@@ -76,4 +76,9 @@ environment is enough (limited network access, package managers allowed). Never 
 connection string or a deploy token in the environment: a session does not need them, and any
 command it runs could read them. Another tool's cloud environment can run the same script as
 its set-up step: `bash scripts/cloud-setup.sh --force`.
+
+To let cloud sessions see production, give the environment a read-only Logfire API key (the
+Logfire step of the deploy instructions says which) as a **network secret**, not as a variable:
+type Bearer, header `Authorization`, allowed host `logfire-{{ logfire_region }}.pydantic.dev`. The cloud's proxy adds it
+to the requests for that host after they leave the session, so the key itself is never inside it.
 {#- No trailing newline: the file that includes this one decides the spacing. -#}

@@ -68,8 +68,10 @@ answers and is only changed by `copier update` (see "Template updates").
   with `{{ env_prefix }}ORIGIN_SECRET` set to the same value, the API answers 403 to /api requests that skip
   Vercel (`api/main.py`, `only_through_vercel`). Scripts then call the API at the visor's domain.
 {%- endif %}
+- `.mcp.json` and `.codex/config.toml`: Logfire's MCP server ({{ logfire_region | upper }} region), declared for Claude Code and for Codex. It is how you see production ("Seeing production" below).
 - `.agents/skills/`: skills for agents (`.claude/skills` links here). The project's own procedures
-  (`change-the-api`, `ship-a-change`, `write-an-issue`, `take-the-next-issue`) are directories; `fastapi`, `typer`{% if agent == 'pydantic_ai' %},
+  (`change-the-api`, `ship-a-change`, `write-an-issue`, `take-the-next-issue`,
+  `look-at-production`) are directories; `fastapi`, `typer`{% if agent == 'pydantic_ai' %},
   `building-pydantic-ai-agents`, `logfire-evals`, `logfire-gateway`{% endif %} and
   `logfire-instrumentation` are links to the skills those libraries ship in `backend/.venv`, so they
   follow the installed version (`make setup` creates their targets, `make check` checks them). Never
@@ -170,8 +172,8 @@ Claude Code cloud session, and another tool's environment runs `bash scripts/clo
   they use). The REST API through `gh api` does the same: `ship-a-change`, "In a cloud session",
   has the form of each command.
 - Nothing else changes: `make check` must pass, "How the work flows" applies as it is (merge on
-  green, "Ask first", "When to stop"), and the session has no credentials other than GitHub's.
-  `obs status` has no read token there (exit 3): say so in the pull request.
+  green, "Ask first", "When to stop"), and the session has no credentials other than GitHub's
+  and, if the owner gave it one, a read-only Logfire key for the MCP server.
 
 ## Issues
 
@@ -228,11 +230,18 @@ its level, stop and say so on the issue instead of pushing through.
   as described in `ship-a-change`. This holds only while `main` requires those checks (README, "Deploy"): the
   `ship-a-change` skill looks before marking and, on an unprotected `main`, waits for the CI itself.
 - **Merging is deploying.** A push to `main` deploys{% if api_deploy == 'render' %} the API (Render waits for the CI){% elif api_deploy == 'railway' %} the API (Railway){% elif api_deploy == 'fastapi_cloud' %} the API (`deploy-api.yml`, after the CI){% elif api_deploy == 'vercel' %} {% if with_database %}through `deploy.yml` (migrate, then deploy){% else %}through Vercel's Git integration{% endif %}{% endif %}{% if with_frontend and api_deploy != 'vercel' %} and the visor (Vercel){% endif %}. Nothing is deployed by hand.
+- **Seeing production.** Logfire is your window into production: the API sends a trace of every
+  request{% if with_frontend %} and the visor the errors of the browser{% endif %}, and you query them through Logfire's MCP server
+  with the `look-at-production` skill. Look before you theorize about a failure, and again after
+  the fix. Reading only, and nothing from the traces goes into the repository, a pull request or
+  an issue.
 - **Check production after merging.** A task that touches `backend/` ends when production runs the
-  new commit without errors: `cd backend && uv run {{ project_slug }} obs status --commit <merge commit> --wait 15`
-  (exit 0: deployed, no errors; 1: errors since the deploy; 2: not deployed in time; 3: no read
-  token, then say so and check by hand). Investigate any error before calling the task done. Do not
-  poll production with `curl` meanwhile.
+  new commit without errors: ask Logfire (`look-at-production`, its first question). Without the
+  MCP server, `cd backend && uv run {{ project_slug }} obs status --commit <merge commit> --wait 15` answers
+  the same from a machine with the read token (exit 0: deployed, no errors; 1: errors since the
+  deploy; 2: not deployed in time; 3: no read token). With neither, say that production was not
+  checked. Investigate any error before calling the task done. Do not poll production with `curl`
+  meanwhile.
 - **Tests.** Every new rule or route gets a pytest test; every visible behaviour of the visor a
   Playwright test{% if with_frontend %} (mocking `/api`){% endif %}; plain logic a unit test next to it. Before finishing a
   backend change, `make coverage` lists the lines of the files you touched that no test runs: cover

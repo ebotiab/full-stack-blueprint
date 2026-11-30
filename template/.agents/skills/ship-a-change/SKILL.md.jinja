@@ -1,7 +1,7 @@
 ---
 name: ship-a-change
 description: >-
-  Take a change in {{ project_name }} from a branch to verified production — checks, pull request, auto-merge and the Logfire check after the deploy. Use it whenever a task is ready to become a pull request, or when asked to merge, deploy or check production.
+  Take a change in {{ project_name }} from a branch to verified production — checks, pull request, auto-merge and the look at Logfire after the deploy. Use it whenever a task is ready to become a pull request, or when asked to merge, deploy or check production.
 ---
 
 # Ship a change
@@ -52,11 +52,13 @@ request", "Conventions"). This is the order.
    inspect `git show -s --format=%s <merge-sha>`: it must keep the selected style and final PR title
    (a PR number suffix is fine). Report a mismatch; never rewrite published history to fix style.
 {%- if with_frontend %} If the visor changed, open the production URL and look at the change.{% endif %}
-8. **Production.** If `backend/` changed:
-   `cd backend && uv run {{ project_slug }} obs status --commit <merge commit sha> --wait 15`.
-   Done only when it exits 0 (the commit is deployed and has no errors). Exit 1: investigate the
-   errors it lists before finishing. Exit 2: the deploy did not arrive; look at the platform's
-   deploy log. Exit 3: there is no Logfire read token; tell the user and check by hand.
+8. **Production.** If `backend/` changed, the task ends when production runs the merge commit
+   without errors. Ask Logfire through its MCP server: the `look-at-production` skill, first
+   question. Investigate any error it shows before finishing; if the commit does not arrive,
+   look at the platform's deploy log. Without the MCP server, from a machine with the read token:
+   `cd backend && uv run {{ project_slug }} obs status --commit <merge commit sha> --wait 15` (exit 0:
+   deployed, no errors; 1: errors since the deploy; 2: not deployed in time; 3: no read token).
+   With neither, say that production was not checked.
 
 ## In a cloud session
 
@@ -87,9 +89,9 @@ and `{repo}` are written as they are: `gh` fills them in. Steps 1 to 4 do not ch
   gh api -X PUT "repos/{owner}/{repo}/pulls/<number>/merge" -f merge_method=squash -f commit_title="<title> (#<number>)" --jq .sha
   ```
 
-- **After the merge.** That call prints the merge commit. Steps 7 and 8 apply; `obs status` has
-  no read token in a cloud session (exit 3), so say in your last message that production was not
-  checked, unless the session has another way to see it.
+- **After the merge.** That call prints the merge commit. Steps 7 and 8 apply: a cloud session
+  sees production through the Logfire MCP server when the owner gave its environment a key, and
+  has no read token for `obs status`.
 
 Issues, with the same API:
 

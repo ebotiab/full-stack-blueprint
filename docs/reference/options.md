@@ -152,7 +152,11 @@ A documentation site for the people who use the project, next to the README, bui
 MkDocs, which is now in maintenance mode, and the one FastAPI's own documentation uses.
 
 - **Pages** in `docs/` as Markdown, with a skeleton to fill in: home, getting started,
-  architecture (with a diagram of the project's parts), API and deployment. `zensical.toml` has
+  architecture (with a diagram of the project's parts), API and deployment.
+- **A short README.** The sections that make a default README long (accounts, background jobs,
+  the deploy steps, handing work to agents, skills, commit style, template updates) become pages
+  of the site, and the README keeps the start, the commands and a table that links to each page:
+  about 60 lines instead of about 200. `zensical.toml` has
   the title, the menu and the theme (light and dark, search, an "edit this page" link).
 - **Commands**: `make docs` serves the site with live reload; `make docs-build` builds it and
   fails on warnings such as a broken link. It is a step of `make check`, so the CI builds the

@@ -207,6 +207,37 @@ if the provider allows patterns, the preview URLs as redirect and logout URLs, a
 **After a deploy.** `cd backend && uv run {{ project_slug }} obs status --commit <sha> --wait 15` says when the commit is live
 and lists any error since.
 
+## Handing work to agents
+
+Every agent session starts from zero, so the agreement with all of them is written down:
+`AGENTS.md` ("How the work flows", "Issues") says how work is chosen, what an agent decides alone
+and records for you, the short list of things it asks first, and when it stops. Your side of it:
+
+1. **Have the work written as issues.** Ask an agent ("write an issue for …"): it uses the
+   `write-an-issue` skill. Each issue states its level, which says how much model it needs, and
+   "Done when", which is what you will get. Read that part before approving.
+2. **Approve.** Add the label `approved` (`gh issue edit <number> --add-label approved`, or on the
+   issue's page) and list the issue in the pinned queue issue, in the order you want. Without the
+   label an issue is an idea that no session takes; `parked` says not now.
+3. **Start a session on the next one.** Open the project with your agent, with a model that
+   matches the issue's level, and say "take the next approved issue" or "take issue 12". One
+   session per issue. A `demanding` issue starts with "plan issue 12"; the code comes after you
+   have read the plan.
+4. **Look at the result.** The pull request maps each criterion to its test, lists the
+   "Decisions made" for you to disagree with, and ends with "How to see it". A session that could
+   not finish says on the issue what it tried and what fails, and labels it `parked`: answer
+   there, then take `parked` off for the next session.
+
+Create the labels and the queue issue once per repository:
+
+```bash
+gh label create approved --color 0e8a16 --description "The owner approved it: an agent takes it without asking"
+gh label create parked --color d4c5f9 --description "Not now"
+gh label create queue --color 1d76db --description "The order in which approved issues are taken"
+gh issue create --title "Queue" --label queue --body "Approved issues, in the order to take them:"
+gh issue pin <the number it printed>
+```
+
 ## Skills for coding agents
 
 `.agents/skills/` (also `.claude/skills/`) gives agents the project's own procedures and links to

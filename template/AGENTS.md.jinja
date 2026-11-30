@@ -43,11 +43,11 @@ answers and is only changed by `copier update` (see "Template updates").
 {%- endif %}
   - `src/**/*.test.ts`: unit tests (Vitest). `e2e/`: browser tests (Playwright); they answer `/api` themselves with `page.route`.
 {%- endif %}
-- `Makefile`: one target per task (below). `scripts/`: what the Makefile runs (`doctor.sh`, `steps.sh`{% if with_database %}, `db-name.sh`{% endif %}).
+- `Makefile`: one target per task (below). `scripts/`: what the Makefile runs (`doctor.sh`, `steps.sh`{% if with_database %}, `db-name.sh`{% endif %}, `github-setup.sh`).
 {%- if with_database %}
 - `docker-compose.yml`: the local PostgreSQL 18 on port {{ postgres_port }}{% if email == 'smtp' %} and Mailpit (SMTP on 1025, its page on http://localhost:8025){% endif %}, one Compose project (`{{ project_slug }}`) shared by every checkout of the repository.
 {%- endif %}
-- `.github/workflows/ci.yml`: the CI; `.github/scripts/what-changed.sh` decides which half a pull request can affect. `make check` audits the workflows with zizmor: keep `persist-credentials: false` on checkouts and pinned actions.{% if type_checker == 'pyright' %} Its `ty preview` job is informational: it never fails.{% endif %} `.github/dependabot.yml`: weekly grouped dependency updates.
+- `.github/workflows/ci.yml`: the CI; `.github/scripts/what-changed.sh` decides which half a pull request can affect. `make check` audits the workflows with zizmor: keep `persist-credentials: false` on checkouts and pinned actions.{% if type_checker == 'pyright' %} Its `ty preview` job is informational: it never fails.{% endif %} `.github/dependabot.yml`: weekly grouped dependency updates. `.github/ISSUE_TEMPLATE/task.yml`: the issue form, with the sections of "Issues" below.
 {%- if api_deploy == 'render' %}
 - `render.yaml`: the Render Blueprint of the API. `backend/Dockerfile`: its image.
 {%- elif api_deploy == 'railway' %}
@@ -66,7 +66,7 @@ answers and is only changed by `copier update` (see "Template updates").
   Vercel (`api/main.py`, `only_through_vercel`). Scripts then call the API at the visor's domain.
 {%- endif %}
 - `.agents/skills/`: skills for agents (`.claude/skills` links here). The project's own procedures
-  (`change-the-api`, `ship-a-change`, `write-an-issue`) are directories; `fastapi`, `typer`{% if agent == 'pydantic_ai' %},
+  (`change-the-api`, `ship-a-change`, `write-an-issue`, `take-the-next-issue`) are directories; `fastapi`, `typer`{% if agent == 'pydantic_ai' %},
   `building-pydantic-ai-agents`, `logfire-evals`, `logfire-gateway`{% endif %} and
   `logfire-instrumentation` are links to the skills those libraries ship in `backend/.venv`, so they
   follow the installed version (`make setup` creates their targets, `make check` checks them). Never
@@ -81,6 +81,7 @@ code, and the multi-step ones print a summary of what passed and failed.
 | --- | --- |
 | `make doctor` | Checks uv{% if with_frontend %}, Node{% endif %}{% if with_database %} and Docker{% endif %}; says how to fix what is missing. |
 | `make setup` | Installs dependencies{% if with_database %}, starts PostgreSQL, migrates{% endif %} and generates the API schema{% if with_frontend %} and types{% endif %}. Safe to repeat. |
+| `make github-setup` | Creates the labels and the pinned queue issue of "How the work flows" on GitHub. Needs `gh` signed in; changes nothing that exists. Not part of `make setup`. |
 | `make dev` | Runs the API on :8000{% if with_frontend %} and the visor on :5173{% endif %} with reload. |
 | `make check` | Everything the CI checks. Must pass before a pull request. |
 | `make test` | pytest{% if with_frontend %} and Vitest{% endif %}.{% if with_frontend %} `make e2e` runs Playwright.{% endif %} |
@@ -103,7 +104,8 @@ they started, they are the user.
   An issue without it is an idea, not a task. The open issue labelled `queue`, pinned, lists the
   approved issues in the order to take them; `parked` means not now, or that a session stopped on
   it and the owner has to look. A `demanding` issue is never taken from the queue: the owner reviews its plan first. A task the owner gives in the session
-  needs no label, and everything below applies to it too.
+  needs no label, and everything below applies to it too. The `take-the-next-issue` skill picks
+  from the queue; `make github-setup` creates the labels and the queue issue.
 - **One at a time where branches collide.** {% if with_database %}Migration numbers and the{% else %}The{% endif %} generated API files
   (`backend/openapi.json`{% if with_frontend %}, `frontend/src/api/schema.d.ts`{% endif %}) collide between branches: at most one task in
   progress {% if with_database %}adds a migration or {% endif %}changes the API. Before starting one, look at the open pull requests
@@ -143,7 +145,8 @@ they started, they are the user.
 ## Issues
 
 Work is described in GitHub issues written for agents: the session that takes one has seen none
-of the conversation that produced it. Use the `write-an-issue` skill for every new issue.
+of the conversation that produced it. Use the `write-an-issue` skill for every new issue; the
+issue form on GitHub (`.github/ISSUE_TEMPLATE/task.yml`) asks a person for the same sections.
 
 **Issues say when they are done.** Next to why, what to do and the rules to keep, an issue has
 "Done when": observable behaviours, each checkable by a test or by a look of a few seconds that

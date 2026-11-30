@@ -37,9 +37,12 @@ Neon or Logfire without the user's explicit go-ahead.
   `scripts/check-project-metadata.py` checks custom package names and the generated project metadata.
   `scripts/check-commit-style.py` checks both styles, saved answers, switching styles and updates
   from v0.10.0 (before the option); run it when changing commit guidance or the question.
+  `scripts/check-github-setup.sh` runs the generated `make github-setup` against a fake `gh` and
+  compares the sections of the issue form with those of the `write-an-issue` skill; run it when
+  changing either, or `template/scripts/github-setup.sh`.
 - `.github/dependabot.yml`: weekly updates of the actions this repository's CI uses.
 - `.github/workflows/ci.yml`: five combinations that cover every value of every option, the
-  name-length check and the update check.
+  name-length check and the update check (with the GitHub set-up check).
 - `.github/workflows/release.yml` and `.github/release.yml`: at every pushed tag, publish the
   GitHub Release; its notes open with the tag's message and list the pull requests merged since
   the previous version.

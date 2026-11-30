@@ -1,0 +1,14 @@
+{#- Several worktrees and the test database. Included by the generated README (docs=markdown) or by a page of
+    the documentation site (docs=zensical); see includes/README.md. -#}
+Several git worktrees of the project can run `make setup` and `make check` at the same time: they
+share one local PostgreSQL. Run `bash scripts/db-name.sh` to see this checkout's development
+database. Its disposable database has the same name followed by `-test`. Pytest checks the name
+and the database comment before it empties the public schema. For a separately managed test
+database ending in `-test` or `_test`, set its PostgreSQL database comment to
+`{{ env_prefix }}TEST_DATABASE_URL` only after confirming it is disposable.
+
+When updating a project with existing worktrees, `make db-up` moves its own generated URL in
+`backend/.env` to the new database name and reports the previous name. Existing databases keep
+their data. To carry development data forward, dump the previous database and restore it into
+the new development database before running `make setup`. Custom connection URLs are preserved.
+{#- No trailing newline: the file that includes this one decides the spacing. -#}

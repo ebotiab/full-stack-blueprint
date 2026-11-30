@@ -32,6 +32,12 @@ make dev      # runs the project with reload
 
 Nothing needs credentials locally.
 
+{% if with_database -%}
+## Several worktrees and the test database
+
+{% include 'includes/readme/worktrees.md.jinja' %}
+
+{% endif -%}
 ## Check it
 
 ```bash

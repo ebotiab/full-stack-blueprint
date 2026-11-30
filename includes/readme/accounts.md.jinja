@@ -1,0 +1,22 @@
+{#- Accounts with auth=sessions. Included by the generated README (docs=markdown) or by a page of
+    the documentation site (docs=zensical); see includes/README.md. -#}
+Accounts live in the project's PostgreSQL. There is no sign-up page: create them with the CLI,
+which reads the password from standard input so that it stays out of the shell's history:
+
+```bash
+cd backend
+printf '%s\n' "$PASSWORD" | uv run {{ project_slug }} users create --email you@example.com --admin
+uv run {{ project_slug }} api-keys create --email you@example.com --name my-script   # printed once
+```
+
+{% if with_frontend %}The visor shows a sign-in form until someone is signed in, and `/api/messages`, the example
+route, answers only signed-in users. {% endif %}A browser signs in with `POST /api/auth/login` and then holds an
+HttpOnly session cookie (7 days without use or 30 in total end it). Scripts send an API key as
+`Authorization: Bearer <key>`.
+`users set-password`, `users deactivate`, `api-keys list` and `api-keys revoke` do the rest; `--help`
+explains each one. Ten wrong passwords in a row pause an account's sign-in for a minute per attempt.
+{%- if email == 'smtp' %}
+A forgotten password is reset with a one-time code sent by email (`POST /api/auth/password-reset`, then
+`/api/auth/password-reset/confirm`); the code works once, for an hour, and resetting ends every session.{% if with_frontend %}
+The visor's sign-in form has a "Forgot your password?" button for it.{% endif %}{% endif %}
+{#- No trailing newline: the file that includes this one decides the spacing. -#}

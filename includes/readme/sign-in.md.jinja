@@ -1,0 +1,15 @@
+{#- Sign-in with auth=oidc. Included by the generated README (docs=markdown) or by a page of
+    the documentation site (docs=zensical); see includes/README.md. -#}
+Accounts live at an OpenID Connect provider (Auth0, Keycloak, Zitadel, Logto, Neon Auth…). Clients
+send its tokens as `Authorization: Bearer <token>`; the API verifies them against the provider's
+published keys and `/api/auth/me` returns the caller{% if with_database %}, kept in the `users` table from the first request{% endif %}.
+Set `{{ env_prefix }}AUTH_ISSUER` and `{{ env_prefix }}AUTH_AUDIENCE` in `backend/.env` and on the API's
+platform. Use this API's identifier as the audience. Protected routes answer 503 with incomplete settings.
+For an issuer dedicated to this application whose session tokens omit `aud`, set
+`{{ env_prefix }}AUTH_AUTHORIZED_PARTIES` to the allowed `azp` values instead of an audience.
+Clerk uses frontend origins for `azp`. When both settings are present, both claims must match.
+{%- if with_frontend %} The visor signs in at
+the provider (code flow with PKCE) and sends the token with every request; `/api/messages`, the example route,
+answers only signed-in users. It needs `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID` in `frontend/.env.local` and in
+Vercel (`frontend/.env.example`).{% endif %}
+{#- No trailing newline: the file that includes this one decides the spacing. -#}

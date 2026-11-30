@@ -19,7 +19,17 @@ nav = [
   { "Getting started" = "getting-started.md" },
   { "Architecture" = "architecture.md" },
   { "API" = "api.md" },
+{%- if auth == 'sessions' %}
+  { "Accounts" = "accounts.md" },
+{%- elif auth == 'oidc' %}
+  { "Sign-in" = "accounts.md" },
+{%- endif %}
+{%- if jobs == 'postgres' %}
+  { "Background jobs" = "background-jobs.md" },
+{%- endif %}
   { "Deployment" = "deployment.md" },
+  { "Handing work to agents" = "working-with-agents.md" },
+  { "Commit style and template updates" = "maintenance.md" },
 ]
 
 [project.theme]

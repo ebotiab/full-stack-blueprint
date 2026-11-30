@@ -1,3 +1,5 @@
+{%- set agents_link = 'working-with-agents.md' -%}
+{%- set sign_in_link = 'accounts.md' -%}
 # Deployment
 
 | Part | Where it runs |
@@ -21,8 +23,10 @@ flowchart LR
     main --> deploy["Deploy"]
 ```
 
-Merging into `main` deploys: nothing is deployed by hand. The one-time set-up of each platform
-(accounts, secrets, environment variables) is in the
-[README](https://github.com/{{ github_repo }}#deploy).
+Merging into `main` deploys: nothing is deployed by hand.
+
+## One-time set-up
+
+{% include 'includes/readme/deploy.md.jinja' %}
 
 <!-- Add here the production addresses and what to look at when something fails. -->

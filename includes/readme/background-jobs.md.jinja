@@ -1,0 +1,13 @@
+{#- Background jobs. Included by the generated README (docs=markdown) or by a page of
+    the documentation site (docs=zensical); see includes/README.md. -#}
+Work that may fail or take long runs outside the request, from the `jobs` table in PostgreSQL:
+add a task to `backend/src/{{ package_name }}/jobs/tasks.py`, queue it from a route with `queue.enqueue` (in the same
+transaction as the change that needs it), and periodic tasks go in its `SCHEDULE`. A failed job is
+retried five times with growing delays; `uv run {{ project_slug }} jobs failed` lists the ones that gave up and
+`jobs retry --id N` queues one again. {% if api_deploy == 'railway' %}The API process runs the jobs (Railway keeps it running), so nothing
+else is needed; a separate worker service with `{{ project_slug }} jobs work` takes long jobs off it.{% elif api_deploy == 'vercel' %}Vercel functions do not run between requests: jobs start right
+after the request that queued them, and `.github/workflows/jobs-tick.yml` runs periodic tasks and retries every 10
+minutes (on Vercel Pro, a Cron Job on `/api/jobs/tick` can do it every minute).{% else %}The API process runs them while it is awake, and
+`.github/workflows/jobs-tick.yml` calls `/api/jobs/tick` every 10 minutes for periodic tasks and retries.{% endif %}
+Locally, `make dev` runs them in the API process.
+{#- No trailing newline: the file that includes this one decides the spacing. -#}

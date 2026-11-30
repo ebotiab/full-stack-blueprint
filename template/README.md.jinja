@@ -27,18 +27,8 @@ credentials locally: Logfire sends nothing without a token{% if with_database %}
 agent (`POST /api/agent`) answers 503 until you put a model key in `backend/.env` (`ANTHROPIC_API_KEY`
 for the default model, `{{ env_prefix }}AI_MODEL` to change it).{% endif %}
 Optional local settings: `backend/.env.example`{% if with_frontend %} and `frontend/.env.example`{% endif %}.
-{%- if with_database %}
-Several git worktrees of the project can run `make setup` and `make check` at the same time: they
-share one local PostgreSQL. Run `bash scripts/db-name.sh` to see this checkout's development
-database. Its disposable database has the same name followed by `-test`. Pytest checks the name
-and the database comment before it empties the public schema. For a separately managed test
-database ending in `-test` or `_test`, set its PostgreSQL database comment to
-`{{ env_prefix }}TEST_DATABASE_URL` only after confirming it is disposable.
-
-When updating a project with existing worktrees, `make db-up` moves its own generated URL in
-`backend/.env` to the new database name and reports the previous name. Existing databases keep
-their data. To carry development data forward, dump the previous database and restore it into
-the new development database before running `make setup`. Custom connection URLs are preserved.
+{%- if with_database and docs != 'zensical' %}
+{% include 'includes/readme/worktrees.md.jinja' %}
 {%- endif %}
 
 {% if email == 'smtp' %}Outgoing email goes to a local Mailpit while you develop: every message the API sends shows up at
@@ -61,294 +51,69 @@ http://localhost:8025 (`make setup` and `make dev` start it with PostgreSQL). No
 {%- endif %}
 | `make github-setup` | Creates the labels and the queue issue that agents work from (once; needs `gh`). |
 | `make help` | Lists every target. |
+{%- if docs == 'zensical' %}
+
+## Documentation
+
+The rest is in the documentation site, the Markdown pages in `docs/`
+(<https://{{ github_repo.split('/')[0] | lower }}.github.io/{{ github_repo.split('/')[1] }}/> once GitHub Pages is on):
+
+| Page | What it covers |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | Running the project on your machine{% if with_database %}, several worktrees and the test database{% endif %}. |
+| [Architecture](docs/architecture.md) | The parts of the project and where each lives. |
+| [API](docs/api.md) | The API reference and its contract. |
+{%- if auth == 'sessions' %}
+| [Accounts](docs/accounts.md) | Creating accounts and API keys, and how sign-in works. |
+{%- elif auth == 'oidc' %}
+| [Sign-in](docs/accounts.md) | The identity provider's settings and how sign-in works. |
+{%- endif %}
+{%- if jobs == 'postgres' %}
+| [Background jobs](docs/background-jobs.md) | Queued and periodic tasks, and what runs them. |
+{%- endif %}
+| [Deploy](docs/deployment.md) | The one-time steps that connect each service. |
+| [Handing work to agents](docs/working-with-agents.md) | Issues, the approved queue and the skills. |
+| [Commit style and template updates](docs/maintenance.md) | How commits are written and how to take the template's improvements. |
+
+`make docs` serves the site on http://localhost:8001 and reloads as you save. To add a page, create
+`docs/<name>.md` and list it under `nav` in `zensical.toml`. `.github/workflows/docs.yml`
+publishes the site on every push to `main` that changes it, once Pages is on: in the repository's
+Settings → Pages, choose **GitHub Actions** as the source (GitHub Pages is public; a private
+repository needs a paid plan).
+{% else %}
 {%- if auth == 'sessions' %}
 
 ## Accounts
 
-Accounts live in the project's PostgreSQL. There is no sign-up page: create them with the CLI,
-which reads the password from standard input so that it stays out of the shell's history:
-
-```bash
-cd backend
-printf '%s\n' "$PASSWORD" | uv run {{ project_slug }} users create --email you@example.com --admin
-uv run {{ project_slug }} api-keys create --email you@example.com --name my-script   # printed once
-```
-
-{% if with_frontend %}The visor shows a sign-in form until someone is signed in, and `/api/messages`, the example
-route, answers only signed-in users. {% endif %}A browser signs in with `POST /api/auth/login` and then holds an
-HttpOnly session cookie (7 days without use or 30 in total end it). Scripts send an API key as
-`Authorization: Bearer <key>`.
-`users set-password`, `users deactivate`, `api-keys list` and `api-keys revoke` do the rest; `--help`
-explains each one. Ten wrong passwords in a row pause an account's sign-in for a minute per attempt.
-{%- if email == 'smtp' %}
-A forgotten password is reset with a one-time code sent by email (`POST /api/auth/password-reset`, then
-`/api/auth/password-reset/confirm`); the code works once, for an hour, and resetting ends every session.{% if with_frontend %}
-The visor's sign-in form has a "Forgot your password?" button for it.{% endif %}{% endif %}
+{% include 'includes/readme/accounts.md.jinja' %}
 {%- elif auth == 'oidc' %}
 
 ## Sign-in
 
-Accounts live at an OpenID Connect provider (Auth0, Keycloak, Zitadel, Logto, Neon Auth…). Clients
-send its tokens as `Authorization: Bearer <token>`; the API verifies them against the provider's
-published keys and `/api/auth/me` returns the caller{% if with_database %}, kept in the `users` table from the first request{% endif %}.
-Set `{{ env_prefix }}AUTH_ISSUER` and `{{ env_prefix }}AUTH_AUDIENCE` in `backend/.env` and on the API's
-platform. Use this API's identifier as the audience. Protected routes answer 503 with incomplete settings.
-For an issuer dedicated to this application whose session tokens omit `aud`, set
-`{{ env_prefix }}AUTH_AUTHORIZED_PARTIES` to the allowed `azp` values instead of an audience.
-Clerk uses frontend origins for `azp`. When both settings are present, both claims must match.
-{%- if with_frontend %} The visor signs in at
-the provider (code flow with PKCE) and sends the token with every request; `/api/messages`, the example route,
-answers only signed-in users. It needs `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID` in `frontend/.env.local` and in
-Vercel (`frontend/.env.example`).{% endif %}
+{% include 'includes/readme/sign-in.md.jinja' %}
 {%- endif %}
 
 {% if jobs == 'postgres' %}## Background jobs
 
-Work that may fail or take long runs outside the request, from the `jobs` table in PostgreSQL:
-add a task to `backend/src/{{ package_name }}/jobs/tasks.py`, queue it from a route with `queue.enqueue` (in the same
-transaction as the change that needs it), and periodic tasks go in its `SCHEDULE`. A failed job is
-retried five times with growing delays; `uv run {{ project_slug }} jobs failed` lists the ones that gave up and
-`jobs retry --id N` queues one again. {% if api_deploy == 'railway' %}The API process runs the jobs (Railway keeps it running), so nothing
-else is needed; a separate worker service with `{{ project_slug }} jobs work` takes long jobs off it.{% elif api_deploy == 'vercel' %}Vercel functions do not run between requests: jobs start right
-after the request that queued them, and `.github/workflows/jobs-tick.yml` runs periodic tasks and retries every 10
-minutes (on Vercel Pro, a Cron Job on `/api/jobs/tick` can do it every minute).{% else %}The API process runs them while it is awake, and
-`.github/workflows/jobs-tick.yml` calls `/api/jobs/tick` every 10 minutes for periodic tasks and retries.{% endif %}
-Locally, `make dev` runs them in the API process.
+{% include 'includes/readme/background-jobs.md.jinja' %}
 
 {% endif %}## Deploy
 
-Pushing to `main` deploys; the CI must pass first. These one-time steps connect the services.
-None of them is needed to develop locally.
-{%- if with_database %}
-
-**Database (Neon).** Create a project at https://console.neon.tech in an EU region (Frankfurt,
-`aws-eu-central-1`). Copy two connection strings from "Connect": the **direct** one, and the
-**pooled** one (host with `-pooler`).
-{%- endif %}
-
-{% if email == 'smtp' %}**Email (SMTP).** Pick a provider that offers SMTP (Resend, Postmark, Amazon SES, Brevo…), verify your
-sending domain there, and set on the API's platform `{{ env_prefix }}SMTP_HOST`, `{{ env_prefix }}SMTP_PORT` (587),
-`{{ env_prefix }}SMTP_SECURITY` (`starttls`), `{{ env_prefix }}SMTP_USERNAME`, `{{ env_prefix }}SMTP_PASSWORD` and `{{ env_prefix }}EMAIL_FROM`. Check
-them from `backend/` with those variables set: `uv run {{ project_slug }} send-test-email --to you@example.com`.
-
-{% endif %}{% if jobs == 'postgres' and api_deploy != 'railway' %}**Background jobs.** Generate a secret (`python3 -c "import secrets; print(secrets.token_urlsafe(32))"`) and set it as
-`{{ env_prefix }}CRON_SECRET` on the API's platform{% if api_deploy == 'vercel' %} (or `CRON_SECRET`, the name Vercel Cron reads){% endif %} and as the repository secret `CRON_SECRET` in GitHub; add the repository
-variable `API_URL` with the address that serves `/api`. `jobs-tick.yml` then runs every 10 minutes.
-
-{% endif %}**Logfire.** Create a project at https://logfire.pydantic.dev. Create a **write token** (Settings →
-Write tokens) for the API's `LOGFIRE_TOKEN`, and a **read token** (Settings → Read tokens) for
-`{{ project_slug }} obs status`: save it in `~/.config/{{ project_slug }}/logfire-read-token` or export it as `LOGFIRE_READ_TOKEN`.
-{%- if with_frontend %} For browser errors,
-create a frontend application in the project (Frontend → Applications) and set the two values it generates in Vercel:
-its restricted token as `VITE_LOGFIRE_TOKEN` and the URL of the project's region as `VITE_LOGFIRE_BASE_URL`.{% endif %}
-{%- if api_deploy == 'render' %}
-
-**API (Render).** Dashboard → New → Blueprint → this repository. Render reads `render.yaml`
-(Docker, Frankfurt, free plan, health check `/api/healthz`) and asks for the secrets: {% if with_database %}`DATABASE_URL`
-(Neon, direct) and {% endif %}`LOGFIRE_TOKEN`. Its URL will be `https://{{ project_slug }}-api.onrender.com` unless the name
-is taken.{% if with_database %} Migrations run at start-up. The free plan sleeps after 15 idle minutes; the first request then takes about a minute.{% endif %}
-{%- elif api_deploy == 'railway' %}
-
-**API (Railway).** Install the [Railway CLI](https://docs.railway.com/cli), then from the
-repository root: `npm install --prefix .railway`, `railway login`, `railway link` (pick or create
-the project), `railway config plan` and `railway config apply`. Then, in the Railway dashboard,
-set {% if with_database %}`DATABASE_URL` (Neon, direct; or add a Railway PostgreSQL and reference it) and {% endif %}`LOGFIRE_TOKEN`,
-generate a public domain for the service, and turn on "Wait for CI" in its settings.{% if with_database %} Migrations run as the pre-deploy command.{% endif %}
-{%- elif api_deploy == 'fastapi_cloud' %}
-
-**API (FastAPI Cloud).** `cd backend && uv run fastapi login`, then `uv run fastapi deploy` once to
-create the app (name it `{{ project_slug }}`: its URL becomes `https://{{ project_slug }}.fastapicloud.dev`), then `uv run fastapi cloud setup-ci --secrets-only` to store `FASTAPI_CLOUD_TOKEN` and
-`FASTAPI_CLOUD_APP_ID` in GitHub (`.github/workflows/deploy-api.yml` deploys on every green `main`).
-Set the secrets: {% if with_database %}`uv run fastapi cloud env set --secret DATABASE_URL "<Neon direct URL>"` and {% endif %}`uv run fastapi cloud env set --secret LOGFIRE_TOKEN "<write token>"`,
-plus `uv run fastapi cloud env set {{ env_prefix }}ENVIRONMENT production`.{% if with_database %} Migrations run at start-up.{% endif %}
-{%- elif api_deploy == 'vercel' %}
-
-**Visor and API (Vercel).** Import the repository at https://vercel.com/new (root directory: the
-repository root; Vercel reads the services from `vercel.json`, region `fra1`). Add the
-environment variables {% if with_database %}`DATABASE_URL` (Neon, **pooled**) and {% endif %}`LOGFIRE_TOKEN` for Production and Preview.
-{%- if with_database %}
-Production deploys come from `.github/workflows/deploy.yml` (migrate, then deploy), not from the
-Git integration: run `vercel link` locally and add the repository secrets `DATABASE_URL` (Neon,
-**direct**), `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (the last two are in `.vercel/project.json`).
-{%- endif %}
-{%- endif %}
-{%- if with_frontend and api_deploy != 'vercel' %}
-
-**Visor (Vercel).** Import the repository at https://vercel.com/new with root directory
-`frontend`. `frontend/vercel.json` proxies `/api` to `{{ api_public_url }}`: if the API's real URL is
-different, change it there. Web Analytics: turn it on in the project (no cookies).
-
-**Origin secret (recommended).** So that nothing reaches the API without going through Vercel,
-generate a value (`python3 -c "import secrets; print(secrets.token_urlsafe(32))"`) and set it as
-`ORIGIN_SECRET` in the Vercel project (Production and Preview: previews call the same API) and as
-`{{ env_prefix }}ORIGIN_SECRET` on the API's platform. The API then answers 403 to /api requests that did not
-come through the visor's domain (`/api/healthz` excepted), so scripts call `https://<visor>/api/…`.
-Without the Vercel variable, Vercel sends the literal text `$ORIGIN_SECRET`: set both or neither.
-{%- endif %}
-
-{% if agent == 'pydantic_ai' %}**Agent.** Set the model's key on the API's platform: `ANTHROPIC_API_KEY` for the default model, or
-the variable of the provider in `{{ env_prefix }}AI_MODEL`. Until then `/api/agent` answers 503.{% if auth == 'none' %} The route is
-public: set a spending limit at the provider.{% endif %} Logfire traces keep the text of questions and
-answers{% if auth == 'none' %}, visitors' included{% endif %}; `{{ env_prefix }}AGENT_TRACE_CONTENT=false` keeps only the metadata.
-
-{% endif %}**GitHub.** Protect `main`: require pull requests and the checks `Backend` and `Frontend`, and
-allow auto-merge (Settings → General → "Allow auto-merge"). `make github-setup` creates the labels
-and the queue issue of [Handing work to agents](#handing-work-to-agents).
-
-{%- if auth == 'oidc' %}
-
-**Sign-in provider.** Create an application for the API at your OIDC provider (in an EU region if it
-offers one) and configure the issuer and audience on the API's platform as described in [Sign-in](#sign-in).
-{%- if with_frontend %} Create a single-page application for the visor too: register `http://127.0.0.1:5173`, the production URL and,
-if the provider allows patterns, the preview URLs as redirect and logout URLs, and set `VITE_OIDC_AUTHORITY`,
-`VITE_OIDC_CLIENT_ID` (and `VITE_OIDC_AUDIENCE` if the provider needs it) in Vercel.{% endif %}
-{%- endif %}
-{%- if auth == 'sessions' %}
-
-**First administrator.** Once the API is deployed, create it against the production database:
-`printf '%s\n' "$PASSWORD" | DATABASE_URL="<Neon direct URL>" uv run {{ project_slug }} users create --email … --admin` from `backend/`.
-{%- endif %}
-
-**After a deploy.** `cd backend && uv run {{ project_slug }} obs status --commit <sha> --wait 15` says when the commit is live
-and lists any error since.
+{% include 'includes/readme/deploy.md.jinja' %}
 
 ## Handing work to agents
 
-Every agent session starts from zero, so the agreement with all of them is written down:
-`AGENTS.md` ("How the work flows", "Issues") says how work is chosen, what an agent decides alone
-and records for you, the short list of things it asks first, and when it stops. Your side of it:
+{% include 'includes/readme/agents.md.jinja' %}
 
-1. **Have the work written as issues.** Ask an agent ("write an issue for …"): it uses the
-   `write-an-issue` skill. Each issue states its level, which says how much model it needs, and
-   "Done when", which is what you will get. Read that part before approving.
-2. **Approve.** Add the label `approved` (`gh issue edit <number> --add-label approved`, or on the
-   issue's page) and list the issue in the pinned "Queue" issue, in the order you want. Without the
-   label an issue is an idea that no session takes; `parked` says not now.
-3. **Start a session on the next one.** Open the project with your agent, with a model that
-   matches the issue's level, and say "take the next approved issue" or "take issue 12". One
-   session per issue. A `demanding` issue starts with "plan issue 12"; the code comes after you
-   have read the plan.
-4. **Look at the result.** The pull request maps each criterion to its test, lists the
-   "Decisions made" for you to disagree with, and ends with "How to see it". A session that could
-   not finish says on the issue what it tried and what fails, and labels it `parked`: answer
-   there, then take `parked` off for the next session.
-
-Create the labels and the queue issue once per repository, with `gh` signed in:
-
-```bash
-make github-setup   # level:light, level:standard, level:demanding, approved, parked, queue, and the pinned "Queue" issue
-```
-
-It only creates what is missing, so it is safe to run again. New issues can also be written on
-GitHub's page: the "Task" form asks for the same sections the agents write.
-
-### Running the queue while you are away
-
-The template ships no orchestrator and no always-on service: in a one-person project your
-attention is the limit, not the number of agents. Two ways to keep the queue moving, both with
-the `take-the-next-issue` skill as the whole prompt:
-
-- **A cloud or background session per issue, started by hand.** Start one on this repository
-  with the prompt "use the take-the-next-issue skill" (or "take issue 12"). It needs the
-  repository, GitHub access that can read issues and open and merge pull requests, and an
-  environment where `make setup` and `make check` pass{% if with_database %}, which includes Docker for the local
-  PostgreSQL{% endif %}. Where `make check` cannot run, tell the session to open the pull request and stop
-  instead of merging: merging deploys.
-- **A scheduled session.** Your agent's scheduler, or a timer on a machine of yours that starts
-  the agent without a terminal, runs the same prompt every few hours, with the levels that
-  session may take ("take the next approved issue of level light or standard"). It takes one
-  issue per run and ends.
-
-Run one at a time: two sessions that both {% if with_database %}add a migration or {% endif %}change the API collide on
-{% if with_database %}migration numbers and {% endif %}the generated API files, and every merge is a deploy you want to be able to tell
-apart. To stop it, turn the schedule off; or take `approved` off the issues, since a session that
-finds nothing approved ends without doing anything; `parked` holds back a single issue. Give
-these sessions GitHub access only: no cloud or database credentials. What needs them is on the
-"Ask first" list of `AGENTS.md`, and a session that reaches it stops and writes to you on the issue.
-
-{% if docs == 'zensical' -%}
-## Documentation
-
-The project has a documentation site for the people who use it: Markdown pages in `docs/`, built
-by [Zensical](https://zensical.org) (`zensical.toml` has the title, the menu and the theme).
-
-```bash
-make docs         # serve it on http://localhost:8001; it reloads as you save
-make docs-build   # build it into site/ (part of make check; fails on a broken link)
-```
-
-To add a page, create `docs/<name>.md` and list it under `nav` in `zensical.toml`. Pages can use
-notes (`!!! note`), tabs, highlighted code and Mermaid diagrams;
-[Zensical's authoring guide](https://zensical.org/docs/authoring/markdown/) shows each.
-
-`.github/workflows/docs.yml` publishes the site to GitHub Pages at
-<https://{{ github_repo.split('/')[0] | lower }}.github.io/{{ github_repo.split('/')[1] }}/> on every push to `main` that changes it. Turn
-Pages on once: in the repository's Settings → Pages, choose **GitHub Actions** as the source, or run
-
-```bash
-gh api -X POST repos/{{ github_repo }}/pages -f build_type=workflow
-```
-
-Until then the workflow builds the site and skips the deploy. GitHub Pages is public; for a
-private repository it needs a paid GitHub plan. With a custom domain, change `site_url` in
-`zensical.toml`.
-
-{% endif -%}
 ## Skills for coding agents
 
-`.agents/skills/` (also `.claude/skills/`) gives agents the project's own procedures and links to
-the skills that FastAPI, Typer{% if agent == 'pydantic_ai' %}, Pydantic AI{% endif %} and Logfire ship in their packages, so the guidance matches the
-installed versions. More skills that fit this project live in other repositories; add the ones you
-want with [`npx skills`](https://github.com/vercel-labs/skills) (it needs Node), which records the
-commit of each in `skills-lock.json` (commit it). `--min-release-age=7` runs a release of the tool
-that is at least 7 days old, as the rest of the project installs:
-
-```bash
-npx --min-release-age=7 skills add pydantic/skills --skill pydantic                # Pydantic models and validation
-npx --min-release-age=7 skills add pydantic/skills --skill logfire-query           # query this project's traces
-{%- if with_frontend %}
-npx --min-release-age=7 skills add pydantic/skills --skill logfire-frontend        # browser errors and Web Vitals
-npx --min-release-age=7 skills add microsoft/playwright-cli --skill playwright-cli # drive a browser from the agent
-{%- endif %}
-{%- if with_database %}
-npx --min-release-age=7 skills add neondatabase/agent-skills --skill neon-postgres # the production database
-{%- endif %}
-{%- if api_deploy == 'render' %}
-npx --min-release-age=7 skills add render-oss/skills --skill render-deploy         # deploys on Render
-{%- elif api_deploy == 'railway' %}
-npx --min-release-age=7 skills add railwayapp/railway-skills --skill use-railway   # deploys on Railway
-{%- endif %}
-```
-
-They are read as instructions: look at what a skill says before adding it.
+{% include 'includes/readme/skills.md.jinja' %}
 
 ## Commit style
 
-This project uses `commit_style={{ commit_style }}` for commit subjects, PR titles and final squash
-subjects. {% if commit_style == 'gitmoji' %}Use one Unicode emoji followed by a space and an English imperative summary,
-for example `🐛 Reject expired sessions`. The small category list is in `AGENTS.md`.{% else %}Use an English imperative summary without emojis or shortcodes,
-for example `Fix expired session handling`.{% endif %} Keep the summary descriptive by itself.
-The `ship-a-change` skill carries the final PR title into the squash commit on `main`.
-This convention does not automate versions or changelogs.
-
-To use messages without emojis, run `copier update --defaults --data commit_style=plain` from a
-clean worktree; to opt into emojis, use `--data commit_style=gitmoji`. Commit the saved answer in
-`.copier-answers.yml` together with the generated instructions. Later updates keep that choice.
-Older projects without the answer take `gitmoji`; pass `--data commit_style=plain` on their first
-update to preserve plain messages. Existing commits are never rewritten.
+{% include 'includes/readme/commit-style.md.jinja' %}
 
 ## Template updates
 
-This project was generated with [Copier](https://copier.readthedocs.io) from `full-stack-blueprint`.
-To take later improvements: commit or stash your work, run `copier update --defaults`, resolve
-conflicts, then `make setup && make check`. The template's release notes say what each version
-changes (its repository is `_src_path` in `.copier-answers.yml`).
-{%- if with_database %}
-
-Switching between `sessions` and database-backed `oidc` requires a data migration after either
-sign-in schema has been applied. Before running setup or deploying, restore previously applied
-migration files from Git and remove the newly generated, unapplied sign-in bootstrap. Write a
-new forward migration that preserves account IDs and references. Rehearse account mapping,
-credential enrollment or revocation, and rollback on a restored copy of the database. See
-[Switching sign-in modes with existing accounts](https://github.com/ebotiab/full-stack-blueprint/blob/main/docs/choosing-your-options.md#switching-sign-in-modes-with-existing-accounts).
+{% include 'includes/readme/template-updates.md.jinja' %}
 {%- endif %}

@@ -231,6 +231,19 @@ type_checker:
     pyright (stable, same engine as Pylance): pyright
     ty (Astral, beta 0.0.x, faster): ty
 
+# A Logfire account lives in one region and cannot move, so this follows where the user signed
+# up. It sets the MCP server through which agents query production (.mcp.json and
+# .codex/config.toml) and the base URL shown for the visor's telemetry.
+logfire_region:
+  type: str
+  help: >-
+    Region of your Logfire account (it cannot change later). Sets the MCP server through which
+    coding agents see production.
+  default: eu
+  choices:
+    EU (logfire-eu.pydantic.dev): eu
+    US (logfire-us.pydantic.dev): us
+
 # Where the API runs in production. Render is the default: Docker image, Frankfurt region,
 # migrations at start-up on the free plan. FastAPI Cloud becomes the default when it offers all of:
 # an EU region, a Dockerfile or a pre-start command, rollbacks out of "coming soon", and active

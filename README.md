@@ -100,7 +100,7 @@ gives a clear verdict the agent can act on without asking.
 | **A way of working that every session can read** | Each task runs in a new session that has seen no earlier conversation, so the project's `AGENTS.md` says how work flows: issues with checkable "Done when" criteria, a label that means you approved one, what the agent decides alone and records in the pull request, the short list it asks first, and when it stops and reports. `make github-setup` creates the labels and the pinned queue issue, and the `take-the-next-issue` skill is the whole prompt of a session that works from it, started by you or by a schedule. |
 | **Cloud sessions that prepare themselves** | A session in a cloud container has no running Docker, an older npm and no way to download Playwright's browser. A hook in the repository runs `scripts/cloud-setup.sh` there: the image's PostgreSQL on the project's port, the installed Chrome for the browser tests, then `make setup`. `make check` then means the same in the cloud as on your computer, and the CI runs that path so it does not rot. |
 | **Worktrees that run side by side** | Agents often work in several git worktrees of one project at once. They share the project's one local PostgreSQL, each worktree with its own databases, and the browser tests take a free port, so their `make setup` and `make check` runs never collide. |
-| **Production the agent can check** | `obs status` reads the traces in Logfire and tells whether a commit is deployed and serving without errors, so a task ends when production confirms it. |
+| **Production the agent can see** | Logfire is the agent's window into production. The project declares Logfire's MCP server for Claude Code and Codex in the region you choose, and a `look-at-production` skill says what to ask: is the commit I merged live and clean, what is failing, what is slow, what did the browser report. `obs status` answers the first from a terminal, with an exit code. A task ends when production confirms it. |
 
 New to working this way? [Developing with coding agents](https://ebotiab.github.io/full-stack-blueprint/concepts/coding-agents/) explains
 each practice from the start, [Contracts that machines check](https://ebotiab.github.io/full-stack-blueprint/concepts/contracts/) the
@@ -170,6 +170,7 @@ Which answers suit which project: [Choosing your options](https://ebotiab.github
 | `email` | `none` | `none`, `smtp` (any provider; Mailpit locally; password reset with `sessions`; needs the database) |
 | `jobs` | `none` | `none`, `postgres` (queued and periodic background jobs in PostgreSQL; needs the database) |
 | `agent` | `none` | `none`, `pydantic_ai` (an LLM agent behind `POST /api/agent`, built with Pydantic AI) |
+| `logfire_region` | `eu` | `eu`, `us`: the region of your Logfire account, which cannot change later; sets the MCP server agents query |
 | `type_checker` | `pyright` | `pyright`, `ty` |
 | `api_deploy` | `render` | `render`, `fastapi_cloud`, `railway`, `vercel` |
 | `api_public_url` | the platform's usual URL | where the visor's `vercel.json` proxies `/api` (asked only with a visor and a non-Vercel API) |
@@ -217,8 +218,9 @@ CLOUD_SESSION=1 scripts/check-combination.sh /tmp/fsb-cloud              # the c
 ```
 
 The CI (`.github/workflows/ci.yml`) runs five combinations that cover every value of every option,
-including default Gitmoji and plain messages in the Vercel/no-database row and the documentation
-site in the Railway and API-only rows, plus the name-length
+including default Gitmoji and plain messages and the US Logfire region in the
+Vercel/no-database row and the documentation site in the Railway and API-only rows, plus the
+name-length
 and update checks (including commit-style persistence and the GitHub set-up) and the path of a
 cloud coding session without Docker, on every pull request and every Monday: a new
 release of a dependency can break new projects without any commit here.

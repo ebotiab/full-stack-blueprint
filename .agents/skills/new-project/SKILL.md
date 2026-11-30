@@ -7,7 +7,8 @@ description: Generate a new project from the full-stack-blueprint Copier templat
 
 The options and their defaults are in the README ("Options and defaults"); `copier.yml` has the
 `help` of each. Ask the user only what the request does not settle and has no sensible default:
-usually the project name, whether it needs the visor and the database, and the deploy target.
+usually the project name, whether it needs the visor and the database, the deploy target, and
+the region of their Logfire account when it is not the EU one.
 
 ## Generate
 
@@ -75,9 +76,13 @@ agents").
 
 Every target:
 
-- **Logfire**: a project; a write token as `LOGFIRE_TOKEN` where the API runs; a read token in
+- **Logfire**, which is how the agent sees production: a project in the account's region (ask
+  which, EU or US, before generating: `--data logfire_region=us`; it cannot change later); a
+  write token as `LOGFIRE_TOKEN` where the API runs; a read token in
   `~/.config/<slug>/logfire-read-token` for `obs status`; with a visor, a frontend application
-  and regional URL as `VITE_LOGFIRE_TOKEN` and `VITE_LOGFIRE_BASE_URL` in Vercel.
+  and regional URL as `VITE_LOGFIRE_TOKEN` and `VITE_LOGFIRE_BASE_URL` in Vercel. The project
+  declares Logfire's MCP server: the user signs in once (`/mcp` in Claude Code, `codex mcp login
+  logfire` in Codex).
 - **Neon** (with a database): a project in an EU region; the direct connection string as
   `DATABASE_URL` (the pooled `-pooler` one on Vercel).
 - **GitHub**: branch protection with `Backend` and `Frontend`, auto-merge allowed.

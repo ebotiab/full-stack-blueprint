@@ -126,8 +126,10 @@ the browser tests take a free port, so their `make setup` and `make check` runs 
 Code that passed its tests can still fail when deployed: a missing environment variable, a
 migration that did not run.
 
-**In the template:** `obs status` reads the traces in Logfire and tells whether a commit is
-deployed and serving without errors. A task ends when production confirms it.
+**In the template:** Logfire is the agent's window into production. The API sends a trace of
+every request and the visor the errors of the browser; the project declares Logfire's MCP server,
+so the agent can ask what is failing or slow instead of guessing, and a skill tells it what to
+look for. A task ends when production confirms it; `obs status` answers that from a terminal.
 
 ### 11. Be careful with what you install
 

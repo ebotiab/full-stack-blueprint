@@ -16,7 +16,7 @@ names filled in. This page is the overview.
 
 | Service | What to do |
 | --- | --- |
-| **Logfire** | Create a project. Put a write token as `LOGFIRE_TOKEN` on the API's platform and a read token in `~/.config/<slug>/logfire-read-token` for `obs status`. For browser errors, a frontend application's token and regional URL as `VITE_LOGFIRE_TOKEN` and `VITE_LOGFIRE_BASE_URL` in Vercel. |
+| **Logfire** | Logfire is how the coding agent sees production. Create a project in the region you answered (`logfire_region`; an account stays in the region where it signed up). Put a write token as `LOGFIRE_TOKEN` on the API's platform and a read token in `~/.config/<slug>/logfire-read-token` for `obs status`. For browser errors, a frontend application's token and regional URL as `VITE_LOGFIRE_TOKEN` and `VITE_LOGFIRE_BASE_URL` in Vercel. For the agent, sign in once to the MCP server the project declares: `/mcp` in Claude Code, `codex mcp login logfire` in Codex. |
 | **Neon** (with a database) | Create a project in an EU region (`aws-eu-central-1`). Use the direct connection string for Render, Railway, FastAPI Cloud and migrations; the pooled one (`-pooler`) for Vercel. |
 | **GitHub** | Protect `main` with the required checks `Backend` and `Frontend`, and allow auto-merge. |
 
@@ -65,7 +65,8 @@ Only if you chose the option:
 
 ## 3. Check that it is live
 
-After the first merge into `main`:
+After the first merge into `main`, ask your agent whether the commit is live and without
+errors: it looks in Logfire. From a terminal:
 
 ```bash
 cd backend && uv run <slug> obs status

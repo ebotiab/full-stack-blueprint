@@ -46,7 +46,7 @@ answers and is only changed by `copier update` (see "Template updates").
 {%- if docs == 'zensical' %}
 - `docs/`: the documentation site for the people who use the project, in Markdown, built by Zensical. `zensical.toml`: its title, menu (`nav`) and theme. `.github/workflows/docs.yml` publishes it to GitHub Pages from `main`.
 {%- endif %}
-- `Makefile`: one target per task (below). `scripts/`: what the Makefile runs (`doctor.sh`, `steps.sh`{% if with_database %}, `db-name.sh`{% endif %}, `github-setup.sh`).
+- `Makefile`: one target per task (below). `scripts/`: what the Makefile runs (`doctor.sh`, `steps.sh`{% if with_database %}, `db-name.sh`{% endif %}, `github-setup.sh`) and `cloud-setup.sh`, which prepares a cloud session; `.claude/settings.json` holds the `SessionStart` hook that runs it, and it does nothing on a laptop.
 {%- if with_database %}
 - `docker-compose.yml`: the local PostgreSQL 18 on port {{ postgres_port }}{% if email == 'smtp' %} and Mailpit (SMTP on 1025, its page on http://localhost:8025){% endif %}, one Compose project (`{{ project_slug }}`) shared by every checkout of the repository.
 {%- endif %}
@@ -82,7 +82,7 @@ code, and the multi-step ones print a summary of what passed and failed.
 
 | Command | What it does |
 | --- | --- |
-| `make doctor` | Checks uv{% if with_frontend %}, Node{% endif %}{% if with_database %} and Docker{% endif %}; says how to fix what is missing. |
+| `make doctor` | Checks uv{% if with_frontend %}, Node{% endif %}{% if with_database %} and Docker (or, without Docker, a PostgreSQL on the project's port){% endif %}; says how to fix what is missing. |
 | `make setup` | Installs dependencies{% if with_database %}, starts PostgreSQL, migrates{% endif %} and generates the API schema{% if with_frontend %} and types{% endif %}. Safe to repeat. |
 | `make github-setup` | Creates the labels and the pinned queue issue of "How the work flows" on GitHub. Needs `gh` signed in; changes nothing that exists. Not part of `make setup`. |
 | `make dev` | Runs the API on :8000{% if with_frontend %} and the visor on :5173{% endif %} with reload. |
@@ -148,6 +148,30 @@ they started, they are the user.
   few lines. `ship-a-change` lists the sections of the description.
 - **Leave what the next session needs.** A lesson that cost time goes into this file or a skill
   in the same pull request: what the next session could not find out alone, not a diary.
+
+## Cloud sessions
+
+A session can run in a cloud container instead of on the owner's computer (Claude Code from
+claude.ai/code, or another tool's cloud environment). `scripts/cloud-setup.sh` prepares it and
+prints one line with the result: the `SessionStart` hook in `.claude/settings.json` runs it in a
+Claude Code cloud session, and another tool's environment runs `bash scripts/cloud-setup.sh
+--force` as its set-up step. What changes for you there:
+
+- If that line says "NOT fully ready", fix it first (it names the log) and include the fix to
+  `scripts/cloud-setup.sh` in your pull request: the next session should not hit it again.
+{%- if with_database %}
+- Docker may not be running. PostgreSQL then already answers on port {{ postgres_port }} and `make` uses it;
+  it is the image's version, an older major than production's, which is fine for the tests.
+{%- endif %}
+{%- if with_frontend %}
+- The browser tests use the image's Chrome (`E2E_CHROME_PATH`): Playwright cannot download its own.
+{%- endif %}
+- `gh pr …` and `gh issue …` are refused (the session's GitHub access does not include the API
+  they use). The REST API through `gh api` does the same: `ship-a-change`, "In a cloud session",
+  has the form of each command.
+- Nothing else changes: `make check` must pass, "How the work flows" applies as it is (merge on
+  green, "Ask first", "When to stop"), and the session has no credentials other than GitHub's.
+  `obs status` has no read token there (exit 3): say so in the pull request.
 
 ## Issues
 

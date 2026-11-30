@@ -86,6 +86,34 @@ jobs:
       - name: Generate and check
         run: scripts/check-combination.sh "$RUNNER_TEMP/project" ${{ matrix.data }}
 
+  # A cloud coding session has no running Docker, a Node with an older npm, and cannot download
+  # Playwright's browser. This job makes a runner look like one (Docker stopped, Node 22, the
+  # runner's own PostgreSQL and Chrome) and runs the generated scripts/cloud-setup.sh as the
+  # session's hook would, then `make check`. Sign-in, jobs and email put every optional migration
+  # on that older PostgreSQL, and email also takes the path with no Mailpit.
+  cloud-session:
+    name: cloud session (no Docker, the machine's PostgreSQL and Chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Copier
+        run: uv tool install "copier==9.19.1"
+      - name: Stop Docker
+        run: sudo systemctl stop docker.socket docker
+      - name: Generate, prepare as a cloud session, check
+        run: >-
+          CLOUD_SESSION=1 scripts/check-combination.sh "$RUNNER_TEMP/cloud"
+          --data auth=sessions --data jobs=postgres --data email=smtp
+
   # The names end up in Python lines, and ruff format rewraps some of them only for a band of
   # name lengths: this job generates the backend for every package-name length and runs ruff.
   name-lengths:

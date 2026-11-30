@@ -9,6 +9,12 @@
 # The output directory must not exist. The generated project is committed in a fresh git
 # repository first, as a person would, so `copier update` can be tried on it afterwards.
 #
+# CLOUD_SESSION=1 checks the path of a cloud coding session instead: the project's
+# scripts/cloud-setup.sh runs as its SessionStart hook would (it starts the machine's own
+# PostgreSQL on the project's port, updates npm, points Playwright at the installed Chrome and
+# runs `make setup`), then `make check`. It changes the machine (PostgreSQL's port, the global
+# npm): use it in the CI or in a throwaway Linux container, with Docker stopped.
+#
 # When the script ends, passed or failed, it removes what `make setup` started in Docker
 # (PostgreSQL, Mailpit) together with its data: the project is throwaway, and a container left
 # running blocks the next run of a combination with the same project name. The project's files
@@ -41,7 +47,7 @@ project=$(pwd)
 COMPOSE_PROJECT_NAME="fsb-check-$(basename "$project" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9_\n-' '-')"
 export COMPOSE_PROJECT_NAME
 stop_docker() {
-  if [ -f "$project/docker-compose.yml" ]; then
+  if [ -f "$project/docker-compose.yml" ] && docker info >/dev/null 2>&1; then
     echo "==> docker compose down --volumes"
     (cd "$project" && docker compose down --volumes --remove-orphans) || true
   fi
@@ -52,8 +58,26 @@ git init -q -b main
 git add -A
 git -c user.name=template-ci -c user.email=template-ci@example.invalid commit -qm "Generate from template"
 
-echo "==> make setup"
-make setup
+if [ "${CLOUD_SESSION:-}" = 1 ]; then
+  if docker info >/dev/null 2>&1; then
+    echo "CLOUD_SESSION=1 checks the path without Docker: stop Docker first." >&2
+    exit 2
+  fi
+  echo "==> scripts/cloud-setup.sh, as a cloud session's SessionStart hook runs it"
+  env_file=$(mktemp)
+  result=$(CLAUDE_CODE_REMOTE=true CLAUDE_ENV_FILE="$env_file" bash scripts/cloud-setup.sh)
+  echo "$result"
+  if ! grep -q "ready: " <<<"$result"; then
+    cat "${TMPDIR:-/tmp}"/*-cloud-setup.log >&2
+    exit 1
+  fi
+  # What the hook keeps for the session's later commands (E2E_CHROME_PATH).
+  # shellcheck disable=SC1090
+  . "$env_file"
+else
+  echo "==> make setup"
+  make setup
+fi
 echo "==> make check"
 make check
 

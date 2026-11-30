@@ -31,6 +31,10 @@ Neon or Logfire without the user's explicit go-ahead.
   `template/.agents/skills/` holds relative symlinks to skills that dependencies ship
   (`../../backend/.venv/lib/python3.14/site-packages/<package>/.agents/skills/<name>`), broken
   until `make setup`; the generated `scripts/check-skills.sh` (in `make check`) checks them.
+- `includes/readme/`: the sections of a project's documentation, as Jinja parts outside
+  `template/` (so Copier never writes them). With `docs=markdown` the generated README includes
+  them all; with `docs=zensical` the site's pages do, and the README stays short.
+  `includes/README.md` has their rules.
 - `scripts/check-combination.sh`: generates a project from the working tree and runs its
   `make setup` and `make check`; with `CLOUD_SESSION=1`, the path of a cloud coding session
   (the generated `scripts/cloud-setup.sh`, no Docker), which the CI runs in its own job. `scripts/check-update.sh`: checks that `copier update` applies a

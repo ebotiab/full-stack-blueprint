@@ -18,8 +18,9 @@ FastAPI · PostgreSQL · React · TypeScript, with tests, CI and deploy config i
 > [!TIP]
 > **See the result before you start.**
 > [**full-stack-blueprint-example**](https://github.com/ebotiab/full-stack-blueprint-example) is a
-> project generated from this template with every default answer except two, `auth=sessions` and
-> `agent=pydantic_ai`, so that it also shows the optional sign-in and agent. It is updated at every release. Browse its
+> project generated from this template with every default answer except three, `auth=sessions`,
+> `agent=pydantic_ai` and `docs=zensical`, so that it also shows the optional sign-in, agent and
+> documentation site. It is updated at every release. Browse its
 > code, its README and its passing CI to see exactly what you will get.
 
 ## At a glance
@@ -232,7 +233,7 @@ A release is an annotated tag (`vX.Y.Z`) on `main`, and pushing it runs two work
 and list the pull requests merged since the previous version. `.github/workflows/update-example.yml`
 runs `scripts/update-example.sh` on a checkout of the example project and opens a pull request
 there, which merges itself when the example's CI passes. The script also passes the example's
-non-default answers (`auth=sessions`, `agent=pydantic_ai`). It needs the secret `EXAMPLE_REPO_TOKEN` (the workflow's
+non-default answers (`auth=sessions`, `agent=pydantic_ai`, `docs=zensical`). It needs the secret `EXAMPLE_REPO_TOKEN` (the workflow's
 first comment says which token).
 The update workflow reads the example's saved `commit_style` for its commit, PR title and explicit
 squash subject; a saved `plain` answer is respected.

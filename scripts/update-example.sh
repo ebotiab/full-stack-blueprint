@@ -16,11 +16,11 @@ if [ $# -lt 1 ]; then
 fi
 project=$1
 ref=${2:-HEAD}
-# The example takes every default answer except two: it shows the optional sign-in and the agent,
-# which projects do not get by default. Passed on every update so that the answers cannot drift. ui
+# The example takes every default answer except three: it shows the optional sign-in, the agent
+# and the documentation site, which projects do not get by default. Passed on every update so that the answers cannot drift. ui
 # is passed too: the example recorded `css` before `tailwind` became the default, and a recorded
 # answer wins.
-example_data=(--data auth=sessions --data agent=pydantic_ai --data ui=tailwind)
+example_data=(--data auth=sessions --data agent=pydantic_ai --data docs=zensical --data ui=tailwind)
 
 cd "$project"
 if [ -n "$(git status --porcelain)" ]; then

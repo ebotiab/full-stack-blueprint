@@ -2,3 +2,6 @@
 __pycache__/
 node_modules/
 .venv/
+# The documentation site built by Zensical, and its cache
+/site/
+/.cache/

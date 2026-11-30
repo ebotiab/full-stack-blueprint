@@ -221,8 +221,8 @@ agent:
 
 # Python type checker. pyright is the default because it is stable and matches Pylance (VS Code).
 # ty (Astral) is faster and is the planned default once it reaches a stable 1.0 release: when that
-# happens, change `default: pyright` to `default: ty` below (one line) and update the README
-# section "Options and defaults".
+# happens, change `default: pyright` to `default: ty` below (one line) and update the section
+# "Defaults and versions that will change" of docs/reference/options.md.
 type_checker:
   type: str
   help: Python type checker run by `make check` and the CI.
@@ -235,7 +235,8 @@ type_checker:
 # migrations at start-up on the free plan. FastAPI Cloud becomes the default when it offers all of:
 # an EU region, a Dockerfile or a pre-start command, rollbacks out of "coming soon", and active
 # usage-based billing. When that happens, change `default: render` to `default: fastapi_cloud`
-# below (one line) and update the README section "Options and defaults".
+# below (one line) and update "Defaults and versions that will change" in
+# docs/reference/options.md.
 api_deploy:
   type: str
   help: Where the API is deployed. Only the files for this target are generated.

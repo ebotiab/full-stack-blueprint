@@ -1,0 +1,100 @@
+# The documentation site of the template itself (not of generated projects), built by Zensical
+# (https://zensical.org) from the Markdown in docs/ and published to GitHub Pages by
+# .github/workflows/docs.yml.
+#
+#   uvx zensical@0.1.4 serve            serve it with live reload on http://localhost:8000
+#   uvx zensical@0.1.4 build --strict   build it into site/ and fail on warnings (the CI runs this)
+[project]
+site_name = "full-stack-blueprint"
+site_description = "A Python + React web project, ready in minutes and built for coding agents."
+site_url = "https://ebotiab.github.io/full-stack-blueprint/"
+repo_url = "https://github.com/ebotiab/full-stack-blueprint"
+repo_name = "ebotiab/full-stack-blueprint"
+edit_uri = "edit/main/docs/"
+copyright = "MIT License"
+extra_css = ["stylesheets/extra.css"]
+
+# The menu: three tabs. A page that is not listed here is built but has no entry.
+nav = [
+  { "Home" = "index.md" },
+  { "Guide" = [
+    { "Quick start" = "guide/quick-start.md" },
+    { "Create your project, step by step" = "guide/step-by-step.md" },
+    { "Work with a coding agent" = "guide/work-with-an-agent.md" },
+    { "Deploy" = "guide/deploy.md" },
+    { "Update a project" = "guide/update.md" },
+    { "If something fails" = "guide/troubleshooting.md" },
+  ] },
+  { "Concepts" = [
+    { "Developing with coding agents" = "concepts/coding-agents.md" },
+    { "Contracts that machines check" = "concepts/contracts.md" },
+    { "Why these tools" = "concepts/why-these-tools.md" },
+    { "Glossary" = "concepts/glossary.md" },
+  ] },
+  { "Reference" = [
+    { "What's inside" = "reference/whats-inside.md" },
+    { "Choosing your options" = "choosing-your-options.md" },
+    { "Options and defaults" = "reference/options.md" },
+    { "Commit style" = "commit-style.md" },
+    { "Working on the template" = "reference/working-on-the-template.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.action.edit",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.top",
+  "search.highlight",
+  "toc.follow",
+]
+
+[project.theme.icon]
+logo = "lucide/layers"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "teal"
+accent = "teal"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "teal"
+accent = "teal"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/ebotiab/full-stack-blueprint"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true

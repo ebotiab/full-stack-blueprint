@@ -1,0 +1,3 @@
+# {% if auth == 'sessions' %}Accounts{% else %}Sign-in{% endif %}
+
+{% if auth == 'sessions' %}{% include 'includes/readme/accounts.md.jinja' %}{% else %}{% include 'includes/readme/sign-in.md.jinja' %}{% endif %}

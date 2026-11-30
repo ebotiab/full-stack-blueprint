@@ -1,0 +1,28 @@
+{#- Skills for coding agents. Included by the generated README (docs=markdown) or by a page of
+    the documentation site (docs=zensical); see includes/README.md. -#}
+`.agents/skills/` (also `.claude/skills/`) gives agents the project's own procedures and links to
+the skills that FastAPI, Typer{% if agent == 'pydantic_ai' %}, Pydantic AI{% endif %} and Logfire ship in their packages, so the guidance matches the
+installed versions. More skills that fit this project live in other repositories; add the ones you
+want with [`npx skills`](https://github.com/vercel-labs/skills) (it needs Node), which records the
+commit of each in `skills-lock.json` (commit it). `--min-release-age=7` runs a release of the tool
+that is at least 7 days old, as the rest of the project installs:
+
+```bash
+npx --min-release-age=7 skills add pydantic/skills --skill pydantic                # Pydantic models and validation
+npx --min-release-age=7 skills add pydantic/skills --skill logfire-query           # query this project's traces
+{%- if with_frontend %}
+npx --min-release-age=7 skills add pydantic/skills --skill logfire-frontend        # browser errors and Web Vitals
+npx --min-release-age=7 skills add microsoft/playwright-cli --skill playwright-cli # drive a browser from the agent
+{%- endif %}
+{%- if with_database %}
+npx --min-release-age=7 skills add neondatabase/agent-skills --skill neon-postgres # the production database
+{%- endif %}
+{%- if api_deploy == 'render' %}
+npx --min-release-age=7 skills add render-oss/skills --skill render-deploy         # deploys on Render
+{%- elif api_deploy == 'railway' %}
+npx --min-release-age=7 skills add railwayapp/railway-skills --skill use-railway   # deploys on Railway
+{%- endif %}
+```
+
+They are read as instructions: look at what a skill says before adding it.
+{#- No trailing newline: the file that includes this one decides the spacing. -#}

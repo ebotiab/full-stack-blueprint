@@ -2,8 +2,9 @@
 
 A Copier template that generates a web project: FastAPI + asyncpg API, optional Vite + React
 visor, optional PostgreSQL, and the deploy files of one target (Render, FastAPI Cloud, Railway or
-Vercel). People start with the [README](README.md); this file is for coding agents working on or
-with the template. Everything here is in English: code, docs, commit messages and pull requests.
+Vercel). People start with the [README](README.md) and the
+[documentation site](https://ebotiab.github.io/full-stack-blueprint/); this file is for coding
+agents working on or with the template. Everything here is in English: code, docs, commit messages and pull requests.
 
 **Design principle.** The template is built for development led by coding agents: the developer
 directs and an agent such as Claude Code writes most of the code. Keep every change in that spirit:
@@ -40,6 +41,11 @@ Neon or Logfire without the user's explicit go-ahead.
   `scripts/check-github-setup.sh` runs the generated `make github-setup` against a fake `gh` and
   compares the sections of the issue form with those of the `write-an-issue` skill; run it when
   changing either, or `template/scripts/github-setup.sh`.
+- `docs/` and `zensical.toml`: the documentation site for people, built by Zensical and published
+  to GitHub Pages by `.github/workflows/docs.yml`. `guide/` walks through creating, deploying and
+  updating a project; `concepts/` explains the way of working and the tools to readers without the
+  background; `reference/` has what each option adds. `uvx zensical@0.1.4 serve` previews it
+  (under `/full-stack-blueprint/`); `uvx zensical@0.1.4 build --strict` is what the CI runs.
 - `.github/dependabot.yml`: weekly updates of the actions this repository's CI uses.
 - `.github/workflows/ci.yml`: five combinations that cover every value of every option, the
   name-length check and the update check (with the GitHub set-up check).
@@ -74,7 +80,13 @@ Neon or Logfire without the user's explicit go-ahead.
   or `migrating-*`. Where its advice differs from the project's conventions, name the difference
   in the generated `AGENTS.md` ("Library skills are generic; this file wins"). Skills that
   live only in other repositories are listed in the generated README, never copied or fetched.
-- **A new option or value** goes into at least one row of the CI matrix and into the README tables.
+- **A new option or value** goes into at least one row of the CI matrix, the README's table and
+  `docs/reference/options.md` (with `docs/choosing-your-options.md` when it is a decision).
+- **Documentation.** The README stays short and links to the site; explanations live in `docs/`,
+  written for a reader who has not seen the code. When a change alters what a page says, update
+  the page in the same pull request. A new page is listed under `nav` in `zensical.toml`. Keep
+  `docs/choosing-your-options.md` and `docs/commit-style.md` readable on GitHub too (plain
+  Markdown, no admonitions): generated projects link to them there.
 - **Nothing from any particular project** (domain names, data, people) enters the template.
 - **Versions.** Python dependencies are lower bounds in `pyproject.toml.jinja`; the visor's are
   caret ranges except `oxfmt` (exact: beta formatter), `oxlint-tsgolint` (tilde: its version
@@ -90,11 +102,12 @@ Neon or Logfire without the user's explicit go-ahead.
   `railway.json` is deprecated (cutoff 2026-12-01), hence `.railway/railway.ts`.
 - **Defaults that will change**: `type_checker` becomes `ty` at ty 1.0; `api_deploy` becomes
   `fastapi_cloud` when it has an EU region, a Dockerfile or pre-start command, rollbacks and
-  usage-based billing. Each is a one-line change in `copier.yml` plus the README section.
+  usage-based billing. Each is a one-line change in `copier.yml` plus the section
+  "Defaults and versions that will change" of `docs/reference/options.md`.
   Two versions are held back: Python 3.15 until every deploy target runs it (Vercel's Python
   runtime, FastAPI Cloud) and PostgreSQL 19 until its first minor release and Neon offer it. The
-  same README section lists where each version is written. openapi-typescript (maintenance mode)
-  gives way to openapi-typesafe at its 1.0; the README section says how.
+  same section lists where each version is written. openapi-typescript (maintenance mode)
+  gives way to openapi-typesafe at its 1.0; that section says how.
 - **Pull requests**: small, one task each, a description with what, why, what to review and which
   checks ran; `gh pr merge --squash --auto` once complete (if the CI already passed, `--auto`
   refuses with "clean status": use `gh pr merge --squash`).

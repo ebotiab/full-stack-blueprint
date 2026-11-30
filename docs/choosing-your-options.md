@@ -1,16 +1,15 @@
-# 🧭 Choosing your options
+# Choosing your options
 
 The template asks a dozen questions, but **only six are decisions**: the visor, the database,
 sign-in, email, background jobs and where the API runs. The rest name things (project, package,
 repository) or pick a port, and their defaults are fine. The six decisions are few on purpose:
 together they cover the projects a Python full-stack developer usually builds, and each one can be
-changed later with `copier update` (see [Changing your mind](#-changing-your-mind)).
+changed later with `copier update` (see [Changing your mind](#changing-your-mind)).
 
-> [!TIP]
 > **In a hurry?** Find your project in the recipes below, copy its flags, and add them to
 > `copier copy --defaults --data project_name="…" gh:ebotiab/full-stack-blueprint my-project`.
 
-## 🍳 Recipes: start from the project you have in mind
+## Recipes: start from the project you have in mind
 
 | I'm building… | Flags | You get |
 | --- | --- | --- |
@@ -27,7 +26,7 @@ changed later with `copier update` (see [Changing your mind](#-changing-your-min
 Recipes combine: an internal tool for scripts and people on one Vercel URL is
 `--data auth=sessions --data email=smtp --data api_deploy=vercel`.
 
-## 🌳 Decide step by step
+## Decide step by step
 
 ```mermaid
 flowchart TD
@@ -64,7 +63,7 @@ flowchart TD
     where -- "FastAPI's own cloud" --> fc[api_deploy: fastapi_cloud]
 ```
 
-## 🧩 The decisions, one by one
+## The decisions, one by one
 
 ### 🖥️ `with_frontend`: the visor
 
@@ -122,8 +121,7 @@ service and no monthly bill, and the session lives in a cookie that page scripts
 (`user: CurrentUser`), so switching later changes the sign-in screen and the settings, not your
 routes. A database with existing accounts also needs the [account migration](#switching-sign-in-modes-with-existing-accounts).
 
-> [!NOTE]
-> There is no public sign-up page: with `sessions` you create accounts with the CLI
+> **Note.** There is no public sign-up page: with `sessions` you create accounts with the CLI
 > (`users create`). Opening registration is a small change an agent can make when you need it.
 
 ### ✉️ `email`: outgoing email
@@ -187,7 +185,7 @@ Every target has a free or trial way to start, and the deploy files of the other
 pyright already run ty in an informational CI job, and the default switches when ty reaches 1.0.
 Pick `ty` only if you want to try it today.
 
-## 🔗 Combinations that do not exist
+## Combinations that do not exist
 
 | Combination | Why |
 | --- | --- |
@@ -197,7 +195,7 @@ Pick `ty` only if you want to try it today.
 
 Copier refuses them with a message that says what to change.
 
-## 🧱 What no option covers (yet)
+## What no option covers (yet)
 
 These needs come up often, but they depend too much on the project to be a question. Ask your
 agent for them in their own pull request; the project's `AGENTS.md` keeps the change in the
@@ -227,7 +225,7 @@ Choose `--data commit_style=plain` for messages without emojis, for accessibilit
 or for tools that handle Unicode poorly. Neither option enables automatic versions or changelogs.
 The [format, examples and research](commit-style.md) explain the tradeoffs.
 
-## 🔄 Changing your mind
+## Changing your mind
 
 Every decision can be changed in an existing project, with a clean worktree:
 

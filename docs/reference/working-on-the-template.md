@@ -21,11 +21,16 @@ scripts/check-update.sh /tmp/fsb-update                 # copier update applies 
 python3 scripts/check-commit-style.py                   # both styles, saved answers, legacy updates
 scripts/check-name-lengths.sh /tmp/fsb-lengths          # ruff for every name length
 scripts/check-github-setup.sh /tmp/fsb-github           # make github-setup against a fake gh
+CLOUD_SESSION=1 scripts/check-combination.sh /tmp/fsb-c # a cloud session's path: CI or a throwaway container
 ```
 
 The CI (`.github/workflows/ci.yml`) runs five combinations that cover every value of every
 option, plus the name-length and update checks, on every pull request and every Monday: a new
-release of a dependency can break new projects without any commit here.
+release of a dependency can break new projects without any commit here. One more job makes a
+runner look like a cloud coding session (Docker stopped, an older npm, the machine's own
+PostgreSQL and Chrome) and runs the generated `scripts/cloud-setup.sh` and `make check` there.
+`CLOUD_SESSION=1` does the same by hand; it changes the machine it runs on (PostgreSQL's port,
+the global npm), so keep it to a throwaway Linux container.
 
 ## This site
 

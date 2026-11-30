@@ -42,7 +42,10 @@ usually the project name, whether it needs the visor and the database, and the d
 7. If the user wants it on GitHub, create the repository (ask public or private), push, and tell
    them to protect `main` with the required checks `Backend` and `Frontend` and to allow auto-merge.
 
-From here the project's own `AGENTS.md` and skills (`ship-a-change`, `change-the-api`) apply.
+From here the project's own `AGENTS.md` and skills (`ship-a-change`, `change-the-api`,
+`write-an-issue`) apply. Work left for later goes into issues that state their level (`light`,
+`standard`, `demanding`: the project's `AGENTS.md`, "Issues"); the `write-an-issue` skill creates
+the three `level:` labels the first time it needs them.
 
 ## Update an existing project
 

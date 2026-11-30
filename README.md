@@ -93,6 +93,7 @@ gives a clear verdict the agent can act on without asking.
 | **Contracts that machines check** | Types on both sides, an OpenAPI schema committed with the code, TypeScript types generated from it and tests against a real PostgreSQL. When any of them drifts the CI fails, so a mistake shows up as a failed check instead of a bug in production. |
 | **Commands that never ask** | Every `make` target runs without prompts and ends with a reliable exit code and a summary of what passed and failed. |
 | **Instructions in the repository** | Each project has an `AGENTS.md` (Claude Code reads it through `CLAUDE.md`; Codex, Cursor and others read it directly), skills for its usual tasks, such as changing the API or shipping a change, and links to the skills that FastAPI, Typer and Logfire ship in their packages, so the agent follows the versions the project has installed. |
+| **Issues that say how much model they need** | Work is written as GitHub issues for agents, and each one states a level (`light`, `standard`, `demanding`) that `AGENTS.md` maps to a model tier and effort. The most capable model goes where a mistake is expensive, lighter ones do the rest, and the same checks guard every level. |
 | **Worktrees that run side by side** | Agents often work in several git worktrees of one project at once. They share the project's one local PostgreSQL, each worktree with its own databases, and the browser tests take a free port, so their `make setup` and `make check` runs never collide. |
 | **Production the agent can check** | `obs status` reads the traces in Logfire and tells whether a commit is deployed and serving without errors, so a task ends when production confirms it. |
 
@@ -104,8 +105,8 @@ A project generated with the defaults, here called `my-app`:
 my-app/
 ├── AGENTS.md              instructions for coding agents (CLAUDE.md points here)
 ├── Makefile               setup · dev · check · fmt · types · migrate …
-├── .agents/skills/        agent skills: change the API, ship a change, and links to the
-│                          skills FastAPI, Typer and Logfire ship in their packages
+├── .agents/skills/        agent skills: change the API, ship a change, write an issue, and
+│                          links to the skills FastAPI, Typer and Logfire ship in their packages
 ├── backend/               the API
 │   ├── src/my_app/
 │   │   ├── api/           FastAPI app and routes
@@ -297,6 +298,11 @@ write tests, run `make check` and open one small pull request per task, marked t
 soon as the CI passes; you can review it before then.
 [Built for development with coding agents](#built-for-development-with-coding-agents) explains
 why it works this way.
+
+For work you want to hand out later, ask the agent to write it as issues instead ("write an issue
+for the search by name"). Each issue it writes states its level (`light`, `standard` or
+`demanding`), so you can start the session that takes it with a model to match: the project's
+`AGENTS.md`, "Issues", has the table.
 
 ### 8. Deploy, when you are ready
 

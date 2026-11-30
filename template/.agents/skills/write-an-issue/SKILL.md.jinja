@@ -1,0 +1,61 @@
+---
+name: write-an-issue
+description: >-
+  Write a GitHub issue for {{ project_name }} that a new agent session can take with no other context — its level (how much model it needs), why, what to do, the rules to keep and when it is done. Use it whenever you create an issue — planning work, splitting a task, or noting something found outside the task in hand.
+---
+
+# Write an issue
+
+The issue is the whole briefing of the session that takes it: that session has not seen this
+conversation. Write it right after exploring the code, when judging the work is cheapest.
+
+1. **Look first.** Search for an issue that already covers it
+   (`gh issue list --state all --search "<words>"`), and read enough of the code to name the files
+   the change lands in and the existing code to follow as a pattern.
+2. **Choose the level** from the table in `AGENTS.md`, "Issues": `light`, `standard` or
+   `demanding`. Judge by the hardest decision in the task, not by its size; between two levels,
+   take the higher one. An issue that needs `high` effort says so next to its level.
+3. **Write the body** in a file, with these sections in this order. Keep the headings as they are:
+
+   ```markdown
+   ### Level
+
+   standard: a new route{% if with_frontend %} and its screen, both{% endif %} covered by the skills.
+
+   ### Why
+
+   Who needs this and what goes wrong without it, in a sentence or two.
+
+   ### What to do
+
+   The change as behaviour, and where it lands: the route{% if with_database %}, the table{% endif %}{% if with_frontend %}, the screen{% endif %}, the files. Name
+   the existing code to follow.
+
+   ### Rules to keep
+
+   What must stay true while doing it: the invariants and conventions of `AGENTS.md` this task
+   could break, and what not to touch.
+
+   ### Done when
+
+   - One line per observable behaviour, each one checkable by a test.
+   ```
+
+   Write what the reader cannot find out alone: the purpose, the decision already taken, the
+   trap. Leave out what `AGENTS.md` and the skills already say.
+4. **Create it** with the level's label, then say its number and level:
+
+   ```bash
+   gh issue create --title "<the outcome, in a few words>" --label "level:standard" --body-file <file>
+   ```
+
+   If `gh` answers that the label does not exist, create the three once and repeat the command:
+
+   ```bash
+   gh label create "level:light" --color c2e0c6 --description "A small change that follows an existing pattern"
+   gh label create "level:standard" --color fef2c0 --description "A feature the skills cover, or logic with real edge cases"
+   gh label create "level:demanding" --color f9d0c4 --description "Expensive to get wrong: the plan is reviewed first"
+   ```
+
+Creating an issue does not start it. Go on with the task in hand unless you were asked to take
+the new one.

@@ -31,7 +31,7 @@ decide what comes next. Knowing the stack helps you judge the work, and the
 | **Cursor and others** | `AGENTS.md`, which is an open convention. |
 
 Claude Code and Codex get the same instructions and the same skills. `make check` fails if one
-of those files goes missing.
+of those files goes missing, or if `AGENTS.md` grows longer than Codex reads.
 
 ### Can I use it without a coding agent?
 

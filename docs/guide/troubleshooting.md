@@ -72,7 +72,7 @@ The summary of `make check` names the step. What each one asks for:
 | Python types, Visor types | The output names the file and the line where two parts no longer fit. After an API change, the visor's lines to fix show up here. |
 | Python tests, Visor unit tests, Visor browser tests | The output names the test. Run it alone while you fix it, for example `cd backend && uv run pytest tests/test_api.py -k healthz`. |
 | File names unique ignoring case | Two files in one folder differ only in case, such as `DayLine.tsx` and `dayline.ts`. macOS and Windows treat them as one file. Rename one. |
-| Agent instructions and skills | A skill link does not resolve, or `AGENTS.md`, `CLAUDE.md` or `.claude/skills` is missing. Run `make setup` first; the message says what else to do. |
+| Agent instructions and skills | A skill link does not resolve, `AGENTS.md`, `CLAUDE.md` or `.claude/skills` is missing, or `AGENTS.md` is longer than Codex reads. Run `make setup` first; the message says what else to do. |
 | Workflows (zizmor) | A GitHub Actions workflow has a security problem. The output names the file and the rule. |
 
 Two more that are not steps:

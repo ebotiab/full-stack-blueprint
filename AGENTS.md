@@ -32,12 +32,14 @@ Neon or Logfire without the user's explicit go-ahead.
   (`../../backend/.venv/lib/python3.14/site-packages/<package>/.agents/skills/<name>`), broken
   until `make setup`; the generated `scripts/check-skills.sh` (in `make check`) checks them, and
   that Codex and Claude Code find the same instructions (`AGENTS.md`, `CLAUDE.md`'s `@AGENTS.md`,
-  the `.claude/skills` link). The CI's `update` job runs it on this repository too
-  (`bash template/scripts/check-skills.sh .`), and the generated `scripts/check-file-names.sh`
-  (two names in one directory that differ only in case).
+  the `.claude/skills` link) and that Codex reads all of `AGENTS.md`: it cuts the file at
+  `project_doc_max_bytes`, 32 KiB by default, which the generated `.codex/config.toml` raises to
+  64 KiB because the largest combination renders about 36 kB. The CI's `update` job runs it on
+  this repository too (`bash template/scripts/check-skills.sh .`), and the generated
+  `scripts/check-file-names.sh` (two names in one directory that differ only in case).
   `template/.claude/settings.json` is the generated project's own (the hook that prepares a cloud
   session), not this repository's; `template/.mcp.json.jinja` and `template/.codex/` declare
-  Logfire's MCP server for Claude Code and Codex.
+  Logfire's MCP server for Claude Code and Codex (`.codex/config.toml` also holds that limit).
 - `includes/readme/`: the sections of a project's documentation, as Jinja parts outside
   `template/` (so Copier never writes them). With `docs=markdown` the generated README includes
   them all; with `docs=zensical` the site's pages do, and the README stays short.

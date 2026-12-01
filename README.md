@@ -29,7 +29,7 @@ FastAPI · PostgreSQL · React · TypeScript, with tests, CI and deploy config i
 | --- | --- |
 | 🐍 **API** | FastAPI on Python 3.14, plain SQL with asyncpg, SQL migrations and a small CLI |
 | ⚛️ **Visor** *(optional)* | React 19, Vite and TypeScript, with a client typed from the API |
-| 🐘 **Database** *(optional)* | PostgreSQL 18 in Docker on your machine, Neon in production |
+| 🐘 **Database** *(optional)* | PostgreSQL 18 in Docker on your computer, Neon in production |
 | ✅ **Checks** | Format, lint, types, tests against a real database and browser tests, all in one `make check` |
 | 🚀 **Deploy** | Render (default), FastAPI Cloud, Railway or Vercel for the API; Vercel for the visor |
 | 🤖 **Agents** | An `AGENTS.md`, skills and commands that never ask, for Claude Code, Codex, Cursor… |

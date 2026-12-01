@@ -112,7 +112,7 @@ from its CLI, if the project wants them.
 
 ### 🐘 `with_database`: PostgreSQL
 
-PostgreSQL 18 in Docker on your machine and Neon in production, with asyncpg, plain SQL and
+PostgreSQL 18 in Docker on your computer and Neon in production, with asyncpg, plain SQL and
 numbered migrations. **Default: `true`.**
 
 | ✅ Keep it when | ❌ Turn it off when |

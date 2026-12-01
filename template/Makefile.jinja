@@ -129,8 +129,10 @@ e2e: ## Run the Playwright browser tests (they answer /api themselves)
 	@cd frontend && npx playwright test
 {%- endif %}
 
+# ruff's fixes come first: one that removes code (an unused import) can leave lines to format.
+# The formatter runs even when lint errors remain that need a hand, and `make fmt` then fails.
 fmt: ## Format and auto-fix: ruff{% if with_frontend %} and oxfmt{% endif %}
-	@cd backend && uv run ruff format . && uv run ruff check --fix .
+	@cd backend && status=0 && { uv run ruff check --fix . || status=$$?; } && uv run ruff format . && exit $$status
 {%- if with_frontend %}
 	@cd frontend && npm run --silent fmt
 {%- endif %}

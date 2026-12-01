@@ -54,7 +54,12 @@ FRONTEND_STEPS := \
 .PHONY: help doctor setup github-setup dev check check-backend{% if with_frontend %} check-frontend e2e schema-check{% endif %} test coverage fmt types openapi-check{% if with_database %} migrate db-up db-down{% endif %}{% if docs == 'zensical' %} docs docs-build{% endif %}
 
 help: ## List the tasks
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-15s %s\n", $$1, $$2}'
+	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-15s %s\n", $$1, $$2}'
+
+# This project's own targets, variables and extra check steps live in project.mk: the template
+# creates that file once and never changes it, so nothing added there conflicts with `copier
+# update`. This file is the template's: an update rewrites the lines it improves.
+-include project.mk
 
 doctor: ## Check the tools (uv{% if with_frontend %}, Node{% endif %}{% if with_database %}, Docker{% endif %}) and say how to fix what is missing
 	@bash scripts/doctor.sh

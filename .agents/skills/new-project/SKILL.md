@@ -79,7 +79,11 @@ agents").
    `--data commit_style=gitmoji` to switch back. Commit the answers and instructions together.
    These choices affect future messages only; never rewrite historical commits.
 4. Look for conflict markers (`git grep -nE '^(<<<<<<<|>>>>>>>)'`) and `*.rej` files; resolve them
-   keeping the project's own changes.
+   keeping the project's own changes. The project's own make targets belong in `project.mk` and
+   its own text between the lines `<!-- project:start -->` and `<!-- project:end -->` of
+   `AGENTS.md` and `README.md`: updates never conflict there. A project generated before those
+   places existed gets them on this update; move what it had added to the `Makefile` and to those
+   two files into them, in the same pull request.
 5. `make setup && make check`, then open a pull request with the update.
 
 ## Manual steps that remain (tell the user; do not do them without their go-ahead)

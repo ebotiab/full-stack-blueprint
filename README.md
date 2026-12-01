@@ -204,7 +204,8 @@ make setup && make check
 ```
 
 Changing an answer is also an update: `copier update --defaults --data api_deploy=railway`.
-[Update a project](https://ebotiab.github.io/full-stack-blueprint/guide/update/) explains conflicts and new questions.
+[Update a project](https://ebotiab.github.io/full-stack-blueprint/guide/update/) explains conflicts, new questions and
+which places are the project's alone (`project.mk` and a marked section of `AGENTS.md` and `README.md`), so that an update never conflicts there.
 
 ## Working on the template
 

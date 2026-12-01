@@ -6,6 +6,7 @@ A project generated with the defaults, here called `my-app`:
 my-app/
 ├── AGENTS.md              instructions for coding agents (CLAUDE.md points here)
 ├── Makefile               setup · dev · check · fmt · types · migrate …
+├── project.mk             the project's own make targets; updates never touch it
 ├── .agents/skills/        agent skills: change the API, ship a change, write an issue, take
 │                          the next issue, look at production, and links to the skills
 │                          FastAPI, Typer and Logfire ship in their packages

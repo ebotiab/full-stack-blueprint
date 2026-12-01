@@ -16,6 +16,9 @@ _subdirectory: template
 _answers_file: .copier-answers.yml
 # .claude/skills is a symlink to .agents/skills (one canonical folder for every agent).
 _preserve_symlinks: true
+# project.mk holds the project's own make targets: created once, never touched by an update.
+_skip_if_exists:
+  - project.mk
 _envops:
   keep_trailing_newline: true
 

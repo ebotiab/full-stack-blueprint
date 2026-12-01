@@ -45,7 +45,7 @@ Neon or Logfire without the user's explicit go-ahead.
 - `scripts/check-combination.sh`: generates a project from the working tree and runs its
   `make setup` and `make check`; with `CLOUD_SESSION=1`, the path of a cloud coding session
   (the generated `scripts/cloud-setup.sh`, no Docker), which the CI runs in its own job. `scripts/check-update.sh`: checks that `copier update` applies a
-  template change cleanly. `scripts/check-name-lengths.sh`: generates the backend for every
+  template change cleanly to a project that added its own make target, agent instructions and introduction. `scripts/check-name-lengths.sh`: generates the backend for every
   package-name length (1 to 58) and runs ruff on all of them.
   `scripts/check-project-metadata.py` checks custom package names and the generated project metadata.
   `scripts/check-worktree-databases.sh` exercises the database names of git worktrees, the
@@ -95,6 +95,14 @@ Neon or Logfire without the user's explicit go-ahead.
   when you change what their descriptions above name. The path without Docker
   (`scripts/cloud-setup.sh`, that branch of `db-up.sh` and `doctor.sh`) only runs in the CI's
   `cloud-session` job, which is not a required check: look at it before merging such a change.
+- **What belongs to the project.** A generated project writes its own make targets in
+  `project.mk` (`_skip_if_exists` in `copier.yml`: created once, so a later change to
+  `template/project.mk.jinja` reaches new projects only) and its own text between the lines
+  `<!-- project:start -->` and `<!-- project:end -->` of `AGENTS.md` and `README.md`. Never put
+  anything between those markers in the template, and keep a blank line between them and the
+  template's text: that is what lets `copier update` merge without conflicts. Anything else the
+  template must leave to a project gets one of these places, not a new mechanism;
+  `scripts/check-update.sh` covers them, so run it when you change the lines around them.
 - **Library skills.** Link a skill a dependency ships (a relative symlink as above; a
   conditional name such as `{% if agent == 'x' %}name{% endif %}` works) only when its whole
   purpose fits every project that gets the link: not `logfire-setup`, `logfire-infrastructure`

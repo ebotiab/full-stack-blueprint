@@ -2,6 +2,12 @@
 
 {{ description }}
 
+<!-- The lines between project:start and project:end are this project's own: introduce it here.
+The template never changes them, so `copier update` cannot conflict there ("Template updates"). -->
+
+<!-- project:start -->
+<!-- project:end -->
+
 - **API**: FastAPI on Python 3.14{% if with_database %}, PostgreSQL through asyncpg with plain SQL migrations{% endif %}, traces in Logfire.
 {%- if with_frontend %}
 - **Visor**: Vite + React + TypeScript{% if ui == 'tailwind' %} + Tailwind CSS 4{% endif %}, calling the API through a client typed from its OpenAPI schema.

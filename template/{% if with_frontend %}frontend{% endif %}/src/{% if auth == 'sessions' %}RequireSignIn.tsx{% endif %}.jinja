@@ -1,14 +1,18 @@
 // The visor's sign-in gate. It asks /api/auth/me who is signed in and shows the form until someone
 // is. The session is an HttpOnly cookie that the browser sends with every /api request by itself:
 // no token ever reaches this code, so a script injected into the page cannot steal it. Below it,
-// useSignedIn() (src/signedIn.ts) gives any component the user and signOut.
+// useSignedIn() (src/signedIn.ts) gives any component the user and signOut{% if visor == 'app' %}: src/App.tsx shows
+// them above every screen{% endif %}.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 
 import { api } from './api/client'
+{%- if visor == 'app' %}
+import { queryClient } from './api/queryClient'
+{%- endif %}
 {%- if email == 'smtp' %}
 import { PasswordReset } from './PasswordReset'
 {%- endif %}
-import { SignedInContext, useSignedIn, type User } from './signedIn'
+import { SignedInContext, {% if visor != 'app' %}useSignedIn, {% endif %}type User } from './signedIn'
 import { text } from './text'
 
 type State =
@@ -43,20 +47,33 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
   }, [])
 
   function signOut() {
+{%- if visor == 'app' %}
+    // Forget what the API answered: the next person to sign in here must not see it.
+    const signedOut = () => {
+      queryClient.clear()
+      setState({ status: 'signed-out' })
+    }
+    api.POST('/api/auth/logout').then(signedOut).catch(signedOut)
+{%- else %}
     api
       .POST('/api/auth/logout')
       .then(() => setState({ status: 'signed-out' }))
       .catch(() => setState({ status: 'signed-out' }))
+{%- endif %}
   }
 
   if (state.status === 'signed-in') {
     const signedIn = { user: state.user, signOut }
+{%- if visor == 'app' %}
+    return <SignedInContext value={signedIn}>{children}</SignedInContext>
+{%- else %}
     return (
       <SignedInContext value={signedIn}>
         <Account />
         {children}
       </SignedInContext>
     )
+{%- endif %}
   }
   return (
     <main>
@@ -86,6 +103,7 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
   )
 }
 
+{% if visor != 'app' -%}
 // Who is signed in and the way out, above every screen. It reads them as any component can.
 function Account() {
   const { user, signOut } = useSignedIn()
@@ -99,6 +117,7 @@ function Account() {
   )
 }
 
+{% endif -%}
 // What the form says for each refusal of POST /api/auth/login.
 const PROBLEMS: Record<number, string> = {
   401: text.wrongPassword,

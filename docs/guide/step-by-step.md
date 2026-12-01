@@ -60,6 +60,7 @@ The template asks about twenty questions. Every one has a default, and most defa
 | `with_frontend`, `with_database` | `true` | Keep both unless you want an API without a visor or without PostgreSQL. |
 | `auth`, `email`, `jobs` | `none` | Sign-in (`sessions`: your own accounts; `oidc`: an identity provider), outgoing email (`smtp`) and background jobs (`postgres`). |
 | `api_deploy` | `render` | Where the API runs in production. |
+| `visor` | `app` | What the visor starts as. `page`, the default, is one page. `app` is a start for several screens, each with its own address. |
 | `interface_language` | `es` | The visor's language: the language of the page and how dates are written. Its texts stay in one file for you to translate. |
 | `logfire_region` | `eu` | The region of your Logfire account, `eu` or `us`. An account stays in the region where it signed up, so answer with the one you have. |
 

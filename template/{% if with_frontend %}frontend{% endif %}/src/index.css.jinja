@@ -32,14 +32,27 @@
   [role='alert'] {
     @apply text-sm text-red-600 dark:text-red-400;
   }
-{%- if auth != 'none' %}
+{%- if visor == 'app' %}
+
+  a {
+    @apply underline underline-offset-2 hover:text-zinc-600 dark:hover:text-zinc-300;
+  }
+{%- endif %}
+{%- if auth != 'none' or visor == 'app' %}
 
   header {
-    @apply mx-auto flex max-w-2xl items-baseline justify-end gap-3 px-4 pt-4 text-sm;
+    @apply mx-auto flex max-w-2xl {% if visor == 'app' %}flex-wrap {% endif %}items-baseline justify-end gap-3 px-4 pt-4 text-sm;
   }
+{%- if visor == 'app' %}
+
+  /* The visor's name, on the left of whatever else the header holds. */
+  header a {
+    @apply mr-auto font-semibold no-underline;
+  }
+{%- endif %}
 
   form {
-    @apply grid max-w-sm gap-4;
+    @apply {% if visor == 'app' %}mb-6 {% endif %}grid max-w-sm gap-4;
   }
 
   label {
@@ -57,10 +70,12 @@
   button[type='button'] {
     @apply bg-transparent text-zinc-600 underline hover:bg-transparent dark:bg-transparent dark:text-zinc-400;
   }
+{%- if auth != 'none' %}
 
   output {
     @apply text-sm text-green-700 dark:text-green-400;
   }
+{%- endif %}
 {%- endif %}
 }
 {%- else -%}
@@ -80,10 +95,13 @@ time {
   opacity: 0.7;
   font-size: 0.875em;
 }
-{%- if auth != 'none' %}
+{%- if auth != 'none' or visor == 'app' %}
 
 header {
   display: flex;
+{%- if visor == 'app' %}
+  flex-wrap: wrap;
+{%- endif %}
   gap: 0.75rem;
   align-items: baseline;
   justify-content: flex-end;
@@ -91,11 +109,23 @@ header {
   margin: 0 auto;
   padding: 1rem 1rem 0;
 }
+{%- if visor == 'app' %}
+
+/* The visor's name, on the left of whatever else the header holds. */
+header a {
+  margin-right: auto;
+  font-weight: 600;
+  text-decoration: none;
+}
+{%- endif %}
 
 form {
   display: grid;
   gap: 0.75rem;
   max-width: 20rem;
+{%- if visor == 'app' %}
+  margin-bottom: 1.5rem;
+{%- endif %}
 }
 
 label {

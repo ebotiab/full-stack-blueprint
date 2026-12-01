@@ -1,7 +1,16 @@
+{% if visor == 'app' -%}
+import { QueryClientProvider } from '@tanstack/react-query'
+{% endif -%}
 import { Analytics } from '@vercel/analytics/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+{%- if visor == 'app' %}
+import { BrowserRouter } from 'react-router'
+{%- endif %}
 
+{% if visor == 'app' -%}
+import { queryClient } from './api/queryClient'
+{% endif -%}
 import { App } from './App'
 import './index.css'
 {%- if auth != 'none' %}
@@ -16,7 +25,21 @@ if (!root) throw new Error('Missing #root element')
 
 createRoot(root).render(
   <StrictMode>
+{%- if visor == 'app' %}
+    {/* The cache of what the API answered (src/api/queryClient.ts) and the address bar. */}
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
 {%- if auth != 'none' %}
+        {/* Sign-in until someone is signed in, then the app (src/RequireSignIn.tsx). */}
+        <RequireSignIn>
+          <App />
+        </RequireSignIn>
+{%- else %}
+        <App />
+{%- endif %}
+      </BrowserRouter>
+    </QueryClientProvider>
+{%- elif auth != 'none' %}
     {/* Sign-in until someone is signed in, then the app (src/RequireSignIn.tsx). */}
     <RequireSignIn>
       <App />

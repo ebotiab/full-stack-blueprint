@@ -42,12 +42,14 @@ jobs:
           # Also sign-in (auth=sessions) with password reset by email and background jobs run by
           # the API process, on a long-running server, and the agent behind sign-in. And the
           # documentation site (docs=zensical) with a visor, and a visor in another language
-          # (interface_language=es) with every sign-in and reset string.
+          # (interface_language=es) with every sign-in and reset string. And the visor with
+          # several screens (visor=app) behind that sign-in, with its example API on PostgreSQL.
           - name: railway + ty, mid-length name
             data: >-
               --data api_deploy=railway --data type_checker=ty --data auth=sessions --data email=smtp
               --data jobs=postgres --data agent=pydantic_ai --data docs=zensical
-              --data interface_language=es --data "project_name=Medium Name Check"
+              --data interface_language=es --data visor=app
+              --data "project_name=Medium Name Check"
           # The longest name copier.yml accepts: a 58-character package, whose test database
           # (`<package>-test`) is exactly PostgreSQL's 63-byte limit.
           # Also sign-in through an OIDC provider and email without password reset, with a database,
@@ -73,6 +75,13 @@ jobs:
               --data ui=css
               --data "description=A long one-sentence description that keeps going well past
               the width at which oxfmt would wrap an HTML line."
+          # The visor with several screens in the two other shapes its code takes: without
+          # sign-in, with the plain stylesheet and the example API keeping its messages in memory.
+          - name: app visor, no sign-in, no database
+            data: --data visor=app --data ui=css --data with_database=false
+          # And behind an OIDC provider, where the frame reads the user from the provider's profile.
+          - name: app visor, OIDC
+            data: --data visor=app --data auth=oidc
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

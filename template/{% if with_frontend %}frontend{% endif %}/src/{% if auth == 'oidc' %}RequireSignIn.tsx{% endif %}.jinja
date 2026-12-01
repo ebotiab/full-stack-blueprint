@@ -9,7 +9,10 @@ import type { ReactNode } from 'react'
 import { AuthProvider, useAuth } from 'react-oidc-context'
 
 import { api } from './api/client'
-import { SignedInContext, useSignedIn } from './signedIn'
+{%- if visor == 'app' %}
+import { queryClient } from './api/queryClient'
+{%- endif %}
+import { SignedInContext{% if visor != 'app' %}, useSignedIn{% endif %} } from './signedIn'
 import { text } from './text'
 
 const authority = import.meta.env.VITE_OIDC_AUTHORITY as string | undefined
@@ -66,6 +69,10 @@ function Gate({ children }: { children: ReactNode }) {
   const auth = useAuth()
 
   function signOut() {
+{%- if visor == 'app' %}
+    // Forget what the API answered: the next person to sign in here must not see it.
+    queryClient.clear()
+{%- endif %}
     // Ends the session at the provider too; a provider without a logout endpoint only forgets
     // the tokens here.
     auth.signoutRedirect().catch(() => auth.removeUser())
@@ -73,12 +80,16 @@ function Gate({ children }: { children: ReactNode }) {
 
   if (auth.isAuthenticated && auth.user) {
     const signedIn = { user: auth.user.profile, signOut }
+{%- if visor == 'app' %}
+    return <SignedInContext value={signedIn}>{children}</SignedInContext>
+{%- else %}
     return (
       <SignedInContext value={signedIn}>
         <Account />
         {children}
       </SignedInContext>
     )
+{%- endif %}
   }
   return (
     <main>
@@ -93,6 +104,7 @@ function Gate({ children }: { children: ReactNode }) {
     </main>
   )
 }
+{%- if visor != 'app' %}
 
 // Who is signed in and the way out, above every screen. It reads them as any component can.
 function Account() {
@@ -106,3 +118,4 @@ function Account() {
     </header>
   )
 }
+{%- endif %}

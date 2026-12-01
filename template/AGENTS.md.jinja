@@ -45,8 +45,13 @@ and an update rewrites what the template improved ("Template updates").
   - `openapi.json`: the API contract, generated (`make types`). Committed.
   - `tests/`: pytest{% if with_database %}; the integration tests use a real PostgreSQL database{% endif %}.
 {%- if with_frontend %}
-- `frontend/`: the visor. Vite, React, TypeScript{% if ui == 'tailwind' %}, Tailwind CSS 4 (Vite plugin, theme in `src/index.css`){% endif %}, oxlint (with type-aware rules), oxfmt, Vitest, Playwright.
+- `frontend/`: the visor. Vite, React, TypeScript{% if ui == 'tailwind' %}, Tailwind CSS 4 (Vite plugin, theme in `src/index.css`){% endif %}{% if visor == 'app' %}, React Router, TanStack Query{% endif %}, oxlint (with type-aware rules), oxfmt, Vitest, Playwright.
+{%- if visor == 'app' %}
+  - `src/App.tsx`: the frame around every screen and the table of screens, one `<Route>` per address (React Router). A screen is a component in `src/<feature>/`; the example's two are in `src/messages/`. `src/NotFound.tsx` answers an address with no screen.
+  - `src/api/client.ts`: the typed API client (`openapi-fetch`) and `$api`, the React Query hooks over it (`openapi-react-query`). `src/api/schema.d.ts` is generated from `backend/openapi.json`: never edit it. `src/api/queryClient.ts`: the one cache policy (what is retried, what a change refreshes). `src/api/errors.ts`: the HTTP status of a failed request (`statusOf`) and what a screen says about it (`problem`).
+{%- else %}
   - `src/api/client.ts`: the typed API client (`openapi-fetch`). `src/api/schema.d.ts` is generated from `backend/openapi.json`: never edit it.
+{%- endif %}
   - `src/text.ts`: what the visor says ({% if auth != 'none' %}the sign-in forms' strings, {% endif %}loading and error messages) and `LOCALE`, which formats dates (`interface_language`: `{{ interface_language }}`). A new user-facing string goes there, and the browser tests find elements by it (`text.signIn`), never by a copy of the words.
 {%- if auth == 'sessions' %}
   - `src/RequireSignIn.tsx`: the sign-in form, shown until `/api/auth/me` answers with a user; then `App`. The session cookie is HttpOnly: the visor never sees a token and never stores one. Any component below it gets the user and a sign-out from `useSignedIn()` (`src/signedIn.ts`).{% if email == 'smtp' %} Its "Forgot your password?" opens `src/PasswordReset.tsx` (emailed code, then a new password).{% endif %}
@@ -264,6 +269,26 @@ its level, stop and say so on the issue instead of pushing through.
   backend change, `make coverage` lists the lines of the files you touched that no test runs: cover
   the ones that carry a rule or an error case.
 {%- if with_frontend %}
+{%- if visor == 'app' %}
+- **Growing the visor.** A new screen is a component in its own file under `src/<feature>/`
+  (as `src/messages/MessageList.tsx`) and a `<Route>` in `App.tsx`; links are `<Link to>`, never
+  `<a href>`, which reloads the page. Plain logic goes in `src/lib/` with its Vitest test. Data
+  comes only through `$api` (`src/api/client.ts`), typed from `schema.d.ts` and never redeclared:
+  `$api.useQuery('get', '/api/…')` reads, in the component that shows it, and
+  `$api.useMutation('post', '/api/…')` changes. Never fetch in a `useEffect`, and never write a
+  hook by hand for a route. Every successful change already refreshes what is on screen
+  (`src/api/queryClient.ts`, the one place for cache rules): a form calls
+  `mutate(…, { onSuccess })` only for what it alone knows (clearing itself, closing), and no
+  component invalidates queries or sets retries. A failed request is shown next to what failed, as
+  `<p role="alert">{problem(error, { 409: text.nameTaken })}</p>` (`src/api/errors.ts`): the words
+  for each status the screen can explain, and "not responding" for the rest; `statusOf(error)`
+  gives the status when the screen must branch on it.{% if auth != 'none' %} The user and the sign-out come from
+  `useSignedIn()`.{% endif %} Add a library only when the visor needs it, in its own pull request: a form
+  library once forms need more validation than the browser's.
+  {% if ui == 'tailwind' %}Style components with Tailwind utility classes in `className`; `src/index.css` only holds
+  the theme and the base look of plain elements. A native `<dialog>` needs the class `m-auto`:
+  Tailwind's reset removes the margin that centres it. For ready components, shadcn/ui (its CLI) in its own pull request.{% else %}Plain CSS in `src/index.css` until the project chooses a design system.{% endif %}
+{%- else %}
 - **Growing the visor.** `App.tsx` composes the page; each screen or reusable piece goes in its own
   file under `src/` (e.g. `src/messages/MessageList.tsx`), plain logic in `src/lib/` with its
   Vitest test. Data comes only through the typed `api` client, fetched in the component that shows
@@ -271,8 +296,13 @@ its level, stop and say so on the issue instead of pushing through.
   never redeclared. Add a library only when the visor needs it, in its own pull request: a router
   (React Router) once there are several pages with their own URLs, TanStack Query once several
   components share or refresh the same data, a form library once forms need more validation than
-  the browser's. {% if ui == 'tailwind' %}Style components with Tailwind utility classes in `className`; `src/index.css` only holds
-  the theme and the base look of plain elements. For ready components, shadcn/ui (its CLI) in its own pull request.{% else %}Plain CSS in `src/index.css` until the project chooses a design system.{% endif %}
+  the browser's. The template generates the first two, with one cache policy and their tests, as
+  the answer `visor=app`: `copier update --defaults --data visor=app` brings them cleanly while the
+  project still has the example screen; after that, add them by hand.
+  {% if ui == 'tailwind' %}Style components with Tailwind utility classes in `className`; `src/index.css` only holds
+  the theme and the base look of plain elements. A native `<dialog>` needs the class `m-auto`:
+  Tailwind's reset removes the margin that centres it. For ready components, shadcn/ui (its CLI) in its own pull request.{% else %}Plain CSS in `src/index.css` until the project chooses a design system.{% endif %}
+{%- endif %}
 {%- endif %}
 {%- if with_database %}
 - **SQL, no ORM.** Queries are plain SQL run with asyncpg, with `$1` parameters (never string

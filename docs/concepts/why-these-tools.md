@@ -91,6 +91,12 @@ Two ideas explain most of the choices:
 :   Styles components with small classes written next to the markup. The alternative,
     `ui: css`, is one small stylesheet with nothing to learn or install.
 
+**[React Router](https://reactrouter.com) and [TanStack Query](https://tanstack.com/query)** *(with `visor: app`)*
+:   React Router gives each screen its own address, so a link or a reload lands on the same
+    screen. TanStack Query keeps what the API answered: screens that show the same data share one
+    request, and the data refreshes after a change. A visor that stays on one page needs neither,
+    so the default leaves them out.
+
 **[openapi-typescript](https://openapi-ts.dev) and openapi-fetch**
 :   openapi-typescript generates the visor's types from the API's schema. openapi-fetch makes
     calls that are checked against them. If the API changes and the visor does not follow, the

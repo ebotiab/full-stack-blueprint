@@ -37,13 +37,18 @@ The questions worth asking, in the order that usually pays:
 1. **Is the new commit live, and clean?** The latest `service_version` of `{{ project_slug }}-api`, when it
    was first seen, and the errors since then. A deploy takes a few minutes: if the version is
    still the old one, ask again after a minute or two, for up to fifteen, in the background.
-2. **What is failing?** Records with an exception or a 5xx status in the last hours, grouped by
+2. **What is failing?** Records at error level or with a 5xx status in the last hours, grouped by
    route and exception type; then one whole trace of the worst group.
 3. **What is slow?** The slowest routes by duration{% if with_database %} and, inside one trace, which SQL took the time{% endif %}.
 {%- if with_frontend %}
 4. **What did the browser see?** The visor's error records around the time the owner mentions.
 {%- endif %}
 {{ '5' if with_frontend else '4' }}. **Did the fix work?** The query of question 2 again after the deploy, compared with before.
+
+An error is what failed in the service: `level >= 'error'` (an unhandled exception) or
+`http_response_status_code >= 500`. A 4xx is the API answering as designed (a 401 until someone
+signs in, a 404, a 422): Logfire keeps its `HTTPException` as a warning, so `is_exception` and
+`issue_list` show it too. Do not count it as an error or chase it after a deploy.
 
 If the server's tools are missing or answer 401, this session has no access to Logfire (README,
 "Deploy", says how the owner gives it). Say so and do not guess. From a machine with the read

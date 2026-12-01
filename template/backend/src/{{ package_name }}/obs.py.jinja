@@ -1,7 +1,9 @@
 """Production status read from Logfire traces (`{{ project_slug }} obs status`).
 
 Answers what you ask after merging to main: which commit is deployed and since when, and which
-errors happened since it arrived. Read-only: it uses a *read* token of the Logfire project, kept
+errors happened since it arrived. An error is what failed in the service: an unhandled exception
+or a 5xx response. A 4xx is the API answering as designed (a 401 until someone signs in, a 404,
+a 422): Logfire keeps its `HTTPException` at warning level, and it does not count. Read-only: it uses a *read* token of the Logfire project, kept
 outside the repository (the LOGFIRE_READ_TOKEN variable or the file ~/.config/{{ project_slug }}/logfire-read-token).
 """
 
@@ -17,8 +19,11 @@ PROJECT = "{{ project_slug }}"
 SERVICE = f"{PROJECT}-api"
 TOKEN_ENV = "LOGFIRE_READ_TOKEN"  # noqa: S105
 TOKEN_FILE = Path.home() / ".config" / PROJECT / "logfire-read-token"
-#: From this level on a record is an error (Logfire's numeric levels: 17 = error).
+#: From this level on a record is an error (Logfire's numeric levels: 13 = warning, 17 = error).
 ERROR_LEVEL = 17
+#: The records that count as errors. Not `is_exception`: it is also true for the `HTTPException`
+#: behind a 4xx, which Logfire records as a warning.
+ERRORS = f"(level >= {ERROR_LEVEL} OR http_response_status_code >= 500)"
 _COMMIT = re.compile(r"[0-9a-f]{7,40}")
 _ENVIRONMENT = re.compile(r"[A-Za-z0-9_.-]+")
 
@@ -113,7 +118,7 @@ def fetch_status(client: QueryClient, environment: str, *, days: int = 7) -> Sta
     errors = _rows(
         client.query_json_rows(
             f"SELECT start_timestamp, span_name, message, exception_type, exception_message "
-            f"FROM records WHERE {where} AND (is_exception OR level >= {ERROR_LEVEL}) "
+            f"FROM records WHERE {where} AND {ERRORS} "
             f"ORDER BY start_timestamp DESC LIMIT 20",
             min_timestamp=first_seen or since,
             environment=environment,

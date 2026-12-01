@@ -247,7 +247,10 @@ there, which merges itself when the example's CI passes. The script also passes 
 non-default answers (`auth=sessions`, `agent=pydantic_ai`, `docs=zensical`). It needs the secret `EXAMPLE_REPO_TOKEN` (the workflow's
 first comment says which token).
 The update workflow reads the example's saved `commit_style` for its commit, PR title and explicit
-squash subject; a saved `plain` answer is respected.
+squash subject; a saved `plain` answer is respected. The example also has a public demo of its
+own, so a release that rewrites the same lines leaves conflicts and the workflow fails:
+[When the example's update stops](https://ebotiab.github.io/full-stack-blueprint/reference/working-on-the-template/#when-the-examples-update-stops)
+says what to do then.
 
 ## License
 

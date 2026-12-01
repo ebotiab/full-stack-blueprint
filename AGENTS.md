@@ -70,7 +70,10 @@ Neon or Logfire without the user's explicit go-ahead.
   the previous version.
 - `.github/workflows/update-example.yml` and `scripts/update-example.sh`: at every pushed tag,
   update the example project the README links to and open a pull request there. Nothing to do by
-  hand; the workflow's first comment explains its token.
+  hand unless the run fails: the example has a public demo of its own on top of the template's
+  files, and a release that rewrites the same lines leaves conflicts a person resolves
+  (`docs/reference/working-on-the-template.md`, "When the example's update stops"). The
+  workflow's first comment explains its token.
 - `.agents/skills/`: this repository's skills (`.claude/skills` links here).
   `.claude/settings.json` turns off Claude Code plugins this repository does not use.
 
@@ -145,5 +148,5 @@ Neon or Logfire without the user's explicit go-ahead.
   refuses with "clean status": use `gh pr merge --squash`).
 - **Releases** are annotated git tags (`vX.Y.Z`) on main, pushed after the merge: `copier update`
   takes the latest one by default, and the push publishes the release notes and updates the
-  example. The tag's message opens the notes: one or two sentences on what changes for a project
+  example (look at that run afterwards: it fails when the example needs a hand). The tag's message opens the notes: one or two sentences on what changes for a project
   that updates, naming any new default it would take and the `--data` that keeps the old behavior.

@@ -4,6 +4,11 @@
 # request there, marked to merge itself when the example's own CI passes. Run by hand, it updates
 # the example to the latest release (to retry after a failure, say).
 #
+# The example has a public demo of its own on top of the template's files. When a release rewrites
+# lines the demo also changed, `copier update` leaves conflicts: the job fails, its annotation
+# names the files, and the example stays on its previous version until a person resolves them
+# (docs/reference/working-on-the-template.md, "When the example's update stops").
+#
 # It needs one secret, EXAMPLE_REPO_TOKEN: a fine-grained personal access token limited to the
 # example repository, with read and write access to Contents, Pull requests and Workflows. The
 # built-in GITHUB_TOKEN cannot do it: it only reaches this repository, it may not push changes to

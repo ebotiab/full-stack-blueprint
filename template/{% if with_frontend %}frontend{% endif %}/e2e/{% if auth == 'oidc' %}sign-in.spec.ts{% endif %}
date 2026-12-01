@@ -27,14 +27,12 @@ test('sends the browser to the provider with PKCE', async ({ page }) => {
   expect(params.get('code_challenge_method')).toBe('S256')
 })
 
+// The first /api request the visor makes, whatever its first screen loads.
 test('sends the access token with API requests', async ({ page }) => {
   await signIn(page)
-  const api = await mockApi(page, {
-    'GET /api/messages': { json: [{ id: 1, text: 'Hello', created_at: '2026-11-18T10:05:00Z' }] },
-  })
+  await mockApi(page)
+  const request = page.waitForRequest((r) => new URL(r.url()).pathname.startsWith('/api/'))
   await page.goto('/')
   await expect(page.getByText('Signed in as user-1')).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Messages' })).toBeVisible()
-  const [request] = api.requests.filter((r) => r.key === 'GET /api/messages')
-  expect(request?.headers['authorization']).toBe('Bearer test-token')
+  expect((await request).headers()['authorization']).toBe('Bearer test-token')
 })

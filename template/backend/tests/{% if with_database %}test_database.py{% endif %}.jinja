@@ -1,4 +1,4 @@
-"""Integration tests against PostgreSQL: the migration runner and a route that reads the database."""
+"""Integration tests against PostgreSQL: the migration runner, the query helpers, the pool."""
 
 import asyncio
 from pathlib import Path
@@ -9,13 +9,8 @@ import httpx
 import pytest
 from asgi_lifespan import LifespanManager
 
+from {{ package_name }}.api.deps import ConnectionDep
 from {{ package_name }}.api.main import create_app
-{%- if auth == 'sessions' %}
-from {{ package_name }}.auth.deps import current_user
-from {{ package_name }}.auth.users import User
-{%- elif auth == 'oidc' %}
-from {{ package_name }}.auth.deps import User, current_user
-{%- endif %}
 from {{ package_name }}.db.migrate import (
     MigrationError,
     list_migrations,
@@ -115,19 +110,16 @@ async def test_switching_sign_in_preserves_existing_accounts(
 
 
 @pytest.mark.usefixtures("app_settings")
-async def test_messages_come_from_the_database() -> None:
+async def test_a_route_gets_a_connection_from_the_pool() -> None:
     app = create_app()
-{%- if auth == 'sessions' %}
-    # A stand-in for the signed-in user: tests/test_auth.py covers signing in.
-    app.dependency_overrides[current_user] = lambda: User(id=1, email="a@b.example", is_admin=False)
-{%- elif auth == 'oidc' %}
-    # A stand-in for the signed-in user: tests/test_auth.py covers token verification.
-    app.dependency_overrides[current_user] = lambda: User(id=1, subject="user-1", email=None)
-{%- endif %}
+
+    @app.get("/api/test/database")
+    async def database(conn: ConnectionDep) -> dict[str, int]:
+        return {"answer": await fetch_value(conn, int, "SELECT 41 + 1")}
+
     async with (
         LifespanManager(app),
         httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http,
     ):
-        response = await http.get("/api/messages")
-    assert response.status_code == 200
-    assert [m["text"] for m in response.json()] == ["Hello from PostgreSQL"]
+        response = await http.get("/api/test/database")
+    assert response.json() == {"answer": 42}

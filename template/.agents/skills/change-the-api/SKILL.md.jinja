@@ -1,7 +1,7 @@
 ---
 name: change-the-api
 description: >-
-  Add or change an API route in {{ project_name }} end to end — {% if with_database %}migration, {% endif %}route, pytest test, regenerated OpenAPI schema{% if with_frontend %}, typed client in the visor and a Playwright test{% endif %}. Use it for any task that changes what the API returns or accepts.
+  Add or change an API route in {{ project_name }} end to end — {% if with_database %}migration, {% endif %}route, pytest test, regenerated OpenAPI schema{% if with_frontend %}, typed client in the visor and a Playwright test{% endif %}. Use it for any task that changes what the API returns or accepts, including replacing the example route `/api/messages`.
 ---
 
 # Change the API
@@ -58,4 +58,32 @@ Work outward from the database to the visor, so each layer is typed by the one b
 {{ n + 4 }}. **Check and ship.** `make check`, then follow the `ship-a-change` skill.
 {%- else %}
 {{ n + 3 }}. **Check and ship.** `make check`, then follow the `ship-a-change` skill.
+{%- endif %}
+
+## Replace the example
+
+The project starts with an example, `GET /api/messages`{% if with_database %}, backed by a `messages` table{% endif %}{% if with_frontend %}, and
+the screen that lists it{% endif %}. Replace it with the first real feature in one pull request, in this
+order:
+
+1. **Route.** In `backend/src/{{ package_name }}/api/routes.py`, delete `Message` and `list_messages`; keep
+   `/api/healthz`, which the platform calls. Delete `backend/tests/test_messages.py`, the example's
+   only tests.
+{%- if with_database %}
+2. **Table.** A new migration, `NNNN_drop_messages.sql` with `DROP TABLE messages;`. Never edit
+   `0001_initial.sql`: it is applied wherever the project runs.
+{%- endif %}
+{%- set m = 3 if with_database else 2 %}
+{{ m }}. **Your route**, with the steps above, then `make types`.
+{%- if with_frontend %}
+{{ m + 1 }}. **Visor.** `frontend/src/App.tsx` (the list and its `useEffect`), the `Message` type in
+   `src/api/client.ts`, `src/lib/format.ts` and its test if nothing else formats dates, and
+   `e2e/home.spec.ts`, which answers `GET /api/messages`.
+{%- endif %}
+{{ m + 2 if with_frontend else m + 1 }}. **Docs.** The sentence of the README{% if docs == 'zensical' %} or `docs/`{% endif %} that names `/api/messages`, if any.
+{{ m + 3 if with_frontend else m + 2 }}. **Check.** `make check`. The template's tests of sign-in and of the migration runner define
+   their own routes and never call the example: if one fails, the change broke what it tests.
+{%- if auth == 'oidc' and with_frontend %}
+   One exception: `e2e/sign-in.spec.ts` checks the access token on the first `/api` request the
+   visor makes when it opens; if your first screen loads nothing, point that test at a screen that does.
 {%- endif %}

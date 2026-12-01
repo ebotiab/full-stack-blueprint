@@ -20,6 +20,7 @@ Pass an answer with `--data`, for example `--data auth=sessions`, when generatin
 | `docs` | `markdown` | `markdown` (the README), `zensical` (also a documentation site in `docs/`, published to GitHub Pages) |
 | `with_frontend` | `true` | include the visor |
 | `ui` | `tailwind` | `tailwind` (Tailwind CSS 4), `css` (one plain stylesheet); asked only with a visor |
+| `interface_language` | `en` | the visor's language as a BCP 47 tag (`es`, `pt-BR`): `<html lang>` and how dates are formatted (`en` as `18 Nov 2026`); the strings to translate are in `frontend/src/text.ts`; asked only with a visor |
 | `with_database` | `true` | include PostgreSQL |
 | `postgres_port` | `5434` | host port of the local PostgreSQL (asked only with a database) |
 | `auth` | `none` | `none`, `sessions` (own accounts in PostgreSQL; needs the database), `oidc` (an external provider's tokens) |
@@ -171,6 +172,18 @@ MkDocs, which is now in maintenance mode, and the one FastAPI's own documentatio
 
 `markdown` stays the default: a README is enough for most projects, and
 `copier update --defaults --data docs=zensical` adds the site later.
+
+## The visor's language (`interface_language`)
+
+The visor speaks English, and everything it says is in one file, `frontend/src/text.ts`: the
+loading and error messages and, with sign-in, every string of the sign-in and password-reset
+forms. The browser tests find the form's fields and buttons through the same strings, so
+translating the visor is editing that file and nothing else.
+
+`interface_language` (default `en`) sets the rest: `<html lang>` in `index.html` and `LOCALE`,
+which formats dates and is the browser tests' locale. Any BCP 47 tag works (`es`, `pt-BR`); `en`
+formats dates the British way (`18 Nov 2026, 10:05`). The template ships no translation: with
+`--data interface_language=es` dates read in Spanish and the strings wait in `text.ts`.
 
 ## What each deploy target generates
 

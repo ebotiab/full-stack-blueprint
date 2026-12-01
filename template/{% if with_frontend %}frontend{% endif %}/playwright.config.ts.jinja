@@ -3,6 +3,8 @@ import { createServer, type AddressInfo } from 'node:net'
 
 import { defineConfig, devices } from '@playwright/test'
 
+import { LOCALE } from './src/text.ts'
+
 // End-to-end tests of the visor. They start Vite and answer /api themselves (mockApi in
 // e2e/api.ts), so they need neither the API nor the database.
 
@@ -33,8 +35,9 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {
     baseURL,
-    // The same language and time zone on every machine, so that dates and numbers render alike.
-    locale: 'en-GB',
+    // The visor's language (src/text.ts) and one time zone on every machine, so that dates and
+    // numbers render alike.
+    locale: LOCALE,
     timezoneId: 'UTC',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

@@ -8,6 +8,7 @@ import type { components } from './api/schema'
 {%- if email == 'smtp' %}
 import { PasswordReset } from './PasswordReset'
 {%- endif %}
+import { text } from './text'
 
 type User = components['schemas']['User']
 
@@ -21,11 +22,6 @@ type State =
   | { status: 'signed-out' }
 {%- endif %}
   | { status: 'signed-in'; user: User }
-
-const UNAVAILABLE = 'The API is not responding. Try again later.'
-{%- if email == 'smtp' %}
-const CHANGED = 'Password changed: sign in with the new one.'
-{%- endif %}
 
 export function RequireSignIn({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: 'loading' })
@@ -58,9 +54,9 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
     return (
       <>
         <header>
-          Signed in as {state.user.email}
+          {text.signedInAs(state.user.email)}
           <button type="button" onClick={signOut}>
-            Sign out
+            {text.signOut}
           </button>
         </header>
         {children}
@@ -70,8 +66,8 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
   return (
     <main>
       <h1>{document.title}</h1>
-      {state.status === 'loading' && <p>Loading…</p>}
-      {state.status === 'error' && <p role="alert">{UNAVAILABLE}</p>}
+      {state.status === 'loading' && <p>{text.loading}</p>}
+      {state.status === 'error' && <p role="alert">{text.unavailable}</p>}
 {%- if email == 'smtp' %}
       {state.status === 'signed-out' && (
         <SignInForm
@@ -82,7 +78,7 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
       )}
       {state.status === 'resetting' && (
         <PasswordReset
-          onDone={() => setState({ status: 'signed-out', notice: CHANGED })}
+          onDone={() => setState({ status: 'signed-out', notice: text.passwordChanged })}
           onCancel={() => setState({ status: 'signed-out' })}
         />
       )}
@@ -97,8 +93,8 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
 
 // What the form says for each refusal of POST /api/auth/login.
 const PROBLEMS: Record<number, string> = {
-  401: 'Wrong email or password.',
-  429: 'Too many attempts. Try again in a minute.',
+  401: text.wrongPassword,
+  429: text.tooManyAttempts,
 }
 
 {% if email == 'smtp' -%}
@@ -121,21 +117,21 @@ function SignInForm({ onSignedIn }: { onSignedIn: (user: User) => void }) {
       .then(({ data, response }) => {
         setBusy(false)
         if (data) onSignedIn(data)
-        else setProblem(PROBLEMS[response.status] ?? UNAVAILABLE)
+        else setProblem(PROBLEMS[response.status] ?? text.unavailable)
       })
       .catch(() => {
         setBusy(false)
-        setProblem(UNAVAILABLE)
+        setProblem(text.unavailable)
       })
   }
 
   return (
-    <form aria-label="Sign in" onSubmit={submit}>
+    <form aria-label={text.signIn} onSubmit={submit}>
 {%- if email == 'smtp' %}
       {notice && <output>{notice}</output>}
 {%- endif %}
       <label>
-        Email
+        {text.email}
         <input
           type="email"
           autoComplete="username"
@@ -145,7 +141,7 @@ function SignInForm({ onSignedIn }: { onSignedIn: (user: User) => void }) {
         />
       </label>
       <label>
-        Password
+        {text.password}
         <input
           type="password"
           autoComplete="current-password"
@@ -156,11 +152,11 @@ function SignInForm({ onSignedIn }: { onSignedIn: (user: User) => void }) {
       </label>
       {problem && <p role="alert">{problem}</p>}
       <button type="submit" disabled={busy}>
-        Sign in
+        {text.signIn}
       </button>
 {%- if email == 'smtp' %}
       <button type="button" onClick={onForgot}>
-        Forgot your password?
+        {text.forgotPassword}
       </button>
 {%- endif %}
     </form>

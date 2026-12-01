@@ -4,7 +4,12 @@ import { formatDate } from './format'
 
 describe('formatDate', () => {
   it('formats an ISO timestamp in UTC', () => {
+{%- if interface_language == 'en' %}
     expect(formatDate('2026-11-18T10:05:00Z')).toBe('18 Nov 2026, 10:05')
+{%- else %}
+    expect(formatDate('2026-11-18T11:05:00+01:00')).toBe(formatDate('2026-11-18T10:05:00Z'))
+    expect(formatDate('2026-11-18T10:05:00Z')).toContain('2026')
+{%- endif %}
   })
 
   it('returns the input when it is not a date', () => {

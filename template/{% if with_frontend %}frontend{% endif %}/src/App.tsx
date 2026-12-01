@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { api, type Message } from './api/client'
 import { formatDate } from './lib/format'
+import { text } from './text'
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; messages: Message[] }
 
@@ -26,8 +27,8 @@ export function App() {
   return (
     <main>
       <h1>{document.title}</h1>
-      {state.status === 'loading' && <p>Loading…</p>}
-      {state.status === 'error' && <p role="alert">The API is not responding. Try again later.</p>}
+      {state.status === 'loading' && <p>{text.loading}</p>}
+      {state.status === 'error' && <p role="alert">{text.unavailable}</p>}
       {state.status === 'ready' && (
         <ul aria-label="Messages">
           {state.messages.map((message) => (

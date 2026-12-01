@@ -41,12 +41,13 @@ jobs:
           # ruff format rewrites. The name-lengths job below checks every length with ruff alone.
           # Also sign-in (auth=sessions) with password reset by email and background jobs run by
           # the API process, on a long-running server, and the agent behind sign-in. And the
-          # documentation site (docs=zensical) with a visor.
+          # documentation site (docs=zensical) with a visor, and a visor in another language
+          # (interface_language=es) with every sign-in and reset string.
           - name: railway + ty, mid-length name
             data: >-
               --data api_deploy=railway --data type_checker=ty --data auth=sessions --data email=smtp
               --data jobs=postgres --data agent=pydantic_ai --data docs=zensical
-              --data "project_name=Medium Name Check"
+              --data interface_language=es --data "project_name=Medium Name Check"
           # The longest name copier.yml accepts: a 58-character package, whose test database
           # (`<package>-test`) is exactly PostgreSQL's 63-byte limit.
           # Also sign-in through an OIDC provider and email without password reset, with a database,

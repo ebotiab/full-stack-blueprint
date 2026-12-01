@@ -36,6 +36,7 @@ answers and is only changed by `copier update` (see "Template updates").
 {%- if with_frontend %}
 - `frontend/`: the visor. Vite, React, TypeScript{% if ui == 'tailwind' %}, Tailwind CSS 4 (Vite plugin, theme in `src/index.css`){% endif %}, oxlint (with type-aware rules), oxfmt, Vitest, Playwright.
   - `src/api/client.ts`: the typed API client (`openapi-fetch`). `src/api/schema.d.ts` is generated from `backend/openapi.json`: never edit it.
+  - `src/text.ts`: what the visor says ({% if auth != 'none' %}the sign-in forms' strings, {% endif %}loading and error messages) and `LOCALE`, which formats dates (`interface_language`: `{{ interface_language }}`). A new user-facing string goes there, and the browser tests find elements by it (`text.signIn`), never by a copy of the words.
 {%- if auth == 'sessions' %}
   - `src/RequireSignIn.tsx`: the sign-in form, shown until `/api/auth/me` answers with a user; then `App`. The session cookie is HttpOnly: the visor never sees a token and never stores one.{% if email == 'smtp' %} Its "Forgot your password?" opens `src/PasswordReset.tsx` (emailed code, then a new password).{% endif %}
 {%- elif auth == 'oidc' %}

@@ -4,84 +4,203 @@ Generating and checking a project needs no account, and nothing in the template 
 resources. Deploying needs a few one-time steps: accounts, secrets and protecting `main` on
 GitHub. After that, merging into `main` deploys.
 
-The generated project's README, under "Deploy", repeats the steps that apply to it with its own
-names filled in. This page is the overview.
+This page is the overview. Your project's README, under "Deploy", repeats the steps that apply
+to it, with its own names filled in.
 
 !!! warning "Ask before an agent creates anything"
 
-    An agent can run most of these steps for you, but each one creates a service or stores a
-    secret in an account of yours. Give the go-ahead for each.
+    An agent can run most of these steps for you. Each one creates a service or stores a secret
+    in an account of yours, so give the go-ahead for each.
+
+## What runs where
+
+=== "Render, Railway or FastAPI Cloud"
+
+    The visor is on Vercel. It forwards every `/api` request to the API, so the browser sees one
+    domain.
+
+    ```mermaid
+    flowchart TD
+        browser(["Browser"])
+        vercel["Vercel<br/>the visor"]
+        api["Render, Railway or FastAPI Cloud<br/>the API"]
+        neon[("Neon<br/>PostgreSQL")]
+        logfire["Logfire"]
+        browser --> vercel
+        vercel -- "forwards /api" --> api
+        api --> neon
+        vercel -. "browser errors" .-> logfire
+        api -. "traces" .-> logfire
+    ```
+
+=== "Vercel"
+
+    One Vercel project holds the visor and the API. The API runs as Python functions.
+
+    ```mermaid
+    flowchart TD
+        browser(["Browser"])
+        subgraph vercel["One Vercel project, one domain"]
+            visor["The visor"]
+            api["The API<br/>Python functions"]
+        end
+        neon[("Neon<br/>PostgreSQL")]
+        logfire["Logfire"]
+        browser --> visor
+        visor -- "/api" --> api
+        api --> neon
+        visor -. "browser errors" .-> logfire
+        api -. "traces" .-> logfire
+    ```
+
+What happens when a pull request merges into `main`:
+
+| `api_deploy` | Who deploys the API | When migrations run |
+| --- | --- | --- |
+| `render` | Render, once the CI has passed | When the API starts |
+| `railway` | Railway, once the CI has passed ("Wait for CI") | Before the deploy, as Railway's pre-deploy command |
+| `fastapi_cloud` | The workflow `deploy-api.yml`, on every green `main` | When the API starts |
+| `vercel` | The workflow `deploy.yml` with a database; Vercel's Git integration without one | In the workflow, before the code goes live |
+
+Vercel deploys the visor when a push to `main` changes it.
 
 ## 1. For every project
 
-| Service | What to do |
-| --- | --- |
-| **Logfire** | Logfire is how the coding agent sees production. Create a project in the region you answered (`logfire_region`; an account stays in the region where it signed up). Put a write token as `LOGFIRE_TOKEN` on the API's platform and a read token in `~/.config/<slug>/logfire-read-token` for `obs status`. For browser errors, a frontend application's token and regional URL as `VITE_LOGFIRE_TOKEN` and `VITE_LOGFIRE_BASE_URL` in Vercel. For the agent, sign in once to the MCP server the project declares: `/mcp` in Claude Code, `codex mcp login logfire` in Codex. A cloud session cannot sign in through a browser: it uses a read-only API key, and the project's own deploy steps say where it goes. |
-| **Neon** (with a database) | Create a project in an EU region (`aws-eu-central-1`). Use the direct connection string for Render, Railway, FastAPI Cloud and migrations; the pooled one (`-pooler`) for Vercel. |
-| **GitHub** | Protect `main` with the required checks `Backend` and `Frontend`, and allow auto-merge. |
+### Neon, with a database
 
-Only if you chose the option:
+Create a project in an EU region (`aws-eu-central-1`). Copy two connection strings from
+"Connect":
+
+| Connection string | Use it for |
+| --- | --- |
+| **Direct** | Render, Railway, FastAPI Cloud, and migrations |
+| **Pooled** (the host has `-pooler`) | The API on Vercel |
+
+### Logfire
+
+Logfire is how the coding agent sees production. Create a project in the region you answered
+(`logfire_region`). An account stays in the region where it signed up.
+
+If Logfire offers a prompt to paste to your coding agent, skip it: the project is already
+instrumented. Create these four things:
+
+| Create | Where it goes | What it is for |
+| --- | --- | --- |
+| A **write token** | `LOGFIRE_TOKEN` on the API's platform | The API sends its traces. |
+| A **read token** | `~/.config/<slug>/logfire-read-token` on your computer, or the variable `LOGFIRE_READ_TOKEN` | `obs status` reads the traces. |
+| A **frontend application** | Its token as `VITE_LOGFIRE_TOKEN` and the region's URL as `VITE_LOGFIRE_BASE_URL`, in Vercel | The visor reports browser errors. |
+| **Access for the agent** | Sign in once: `/mcp` in Claude Code, `codex mcp login logfire` in Codex | The agent asks Logfire through its MCP server. |
+
+A cloud session cannot sign in through a browser. It uses a read-only API key instead, and your
+project's README says where the key goes.
+
+### GitHub
+
+Protect `main`: require pull requests and the checks `Backend` and `Frontend`, and allow
+auto-merge (Settings → General → "Allow auto-merge"). This is what lets a pull request merge
+itself when the checks pass, and never when they fail.
+
+### Only if you chose the option
 
 | Option | What to do |
 | --- | --- |
-| `email: smtp` | An SMTP provider with your sending domain verified, and its `SMTP_*` settings plus `EMAIL_FROM` (with the project's prefix) on the API's platform. |
-| `agent: pydantic_ai` | The model provider's key on the API's platform: `ANTHROPIC_API_KEY` for the default model, or the variable of the provider in `<PREFIX>AI_MODEL` (`OPENAI_API_KEY`, `PYDANTIC_AI_GATEWAY_API_KEY`). Set a spending limit at the provider. |
-| `jobs: postgres` (except on Railway) | A `CRON_SECRET` on the API's platform and in GitHub, and the repository variable `API_URL`, for `jobs-tick.yml`. |
+| `auth: sessions` | Create the first administrator against the production database, with the project's CLI (`users create --admin`). There is no sign-up page. |
+| `auth: oidc` | Create an application for the API at your identity provider, and one for the visor. Set the issuer and the audience on the API's platform, and the `VITE_OIDC_*` variables in Vercel. |
+| `email: smtp` | An SMTP provider with your sending domain verified. Set its `SMTP_*` settings and `EMAIL_FROM`, with the project's prefix, on the API's platform. `send-test-email` checks them. |
+| `jobs: postgres` (except on Railway) | A `CRON_SECRET` on the API's platform and in GitHub, and the repository variable `API_URL`. The workflow `jobs-tick.yml` then runs every 10 minutes. |
+| `agent: pydantic_ai` | The model provider's key on the API's platform: `ANTHROPIC_API_KEY` for the default model, or the variable of the provider in `<PREFIX>AI_MODEL`. Set a spending limit at the provider. |
 | `docs: zensical` | In the repository's Settings → Pages, choose "GitHub Actions" as the source. GitHub Pages is public; a private repository needs a paid plan. |
 
 ## 2. For your target
 
 === "Render (default)"
 
-    New → Blueprint → the repository; set `DATABASE_URL` and `LOGFIRE_TOKEN` when asked.
+    1. In Render: New → Blueprint → your repository. Render reads `render.yaml`.
+    2. Set `DATABASE_URL` (Neon, direct) and `LOGFIRE_TOKEN` when it asks.
+
+    The free plan sleeps after 15 idle minutes. The first request after that takes about a
+    minute.
 
 === "FastAPI Cloud"
 
-    1. `fastapi login`.
-    2. A first `fastapi deploy` from `backend/`.
-    3. `fastapi cloud setup-ci --secrets-only`, which creates the GitHub secrets
-       `FASTAPI_CLOUD_TOKEN` and `FASTAPI_CLOUD_APP_ID`.
-    4. `fastapi cloud env set` for `DATABASE_URL`, `LOGFIRE_TOKEN` and `<PREFIX>ENVIRONMENT`.
+    From `backend/`:
+
+    1. `uv run fastapi login`.
+    2. `uv run fastapi deploy`, once, to create the app.
+    3. `uv run fastapi cloud setup-ci --secrets-only`. It stores `FASTAPI_CLOUD_TOKEN` and
+       `FASTAPI_CLOUD_APP_ID` in GitHub.
+    4. `uv run fastapi cloud env set --secret` for `DATABASE_URL` (Neon, direct) and
+       `LOGFIRE_TOKEN`, and `uv run fastapi cloud env set` for `<PREFIX>ENVIRONMENT`
+       (`production`).
 
 === "Railway"
 
+    Install the [Railway CLI](https://docs.railway.com/cli). Then, from the repository root:
+
     1. `npm install --prefix .railway`.
-    2. `railway link`.
-    3. `railway config apply`.
-    4. In the dashboard: `DATABASE_URL`, `LOGFIRE_TOKEN`, a public domain and "Wait for CI".
+    2. `railway login`, then `railway link`.
+    3. `railway config plan`, then `railway config apply`.
+    4. In the dashboard: set `DATABASE_URL` (Neon, direct) and `LOGFIRE_TOKEN`, generate a
+       public domain, and turn on "Wait for CI".
 
 === "Vercel"
 
-    For the visor of any project, or the whole project with the `vercel` target.
+    1. Import the repository at <https://vercel.com/new>, with the repository root as the root
+       directory. Vercel reads `vercel.json`.
+    2. Set `DATABASE_URL` (Neon, **pooled**) and `LOGFIRE_TOKEN`, for Production and Preview.
+    3. With a database, production deploys come from `deploy.yml`, which migrates first. Run
+       `vercel link` and add the repository secrets `DATABASE_URL` (Neon, **direct**),
+       `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
 
-    1. Import the repository: root `frontend` for the visor alone, the repository root for the
-       `vercel` target.
-    2. Set the environment variables `LOGFIRE_TOKEN`, `VITE_LOGFIRE_TOKEN` and
-       `VITE_LOGFIRE_BASE_URL`.
-    3. For `vercel` with a database: `DATABASE_URL` (pooled), plus the GitHub secrets of
-       `deploy.yml` (`DATABASE_URL` direct, `VERCEL_TOKEN`, `VERCEL_ORG_ID`,
-       `VERCEL_PROJECT_ID`).
-    4. With a non-Vercel API, check the API URL in `frontend/vercel.json`.
+### The visor, when the API is not on Vercel
+
+1. Import the repository at <https://vercel.com/new>, with `frontend` as the root directory.
+2. Set `VITE_LOGFIRE_TOKEN` and `VITE_LOGFIRE_BASE_URL`.
+3. Check the API's address in `frontend/vercel.json`. It was generated as the platform's usual
+   address for your project. If the real one differs, write it there.
+
+**Recommended: an origin secret.** It makes the API refuse `/api` requests that did not come
+through the visor's domain. Generate a value and set it twice: as `ORIGIN_SECRET` in the Vercel
+project, and as `<PREFIX>ORIGIN_SECRET` on the API's platform. Set both or neither.
 
 ## 3. Check that it is live
 
-After the first merge into `main`, ask your agent whether the commit is live and without
-errors: it looks in Logfire. From a terminal:
+After the first merge into `main`, ask your agent whether the commit is live and without errors.
+It looks in Logfire. From a terminal:
 
 ```bash
-cd backend && uv run <slug> obs status
+cd backend && uv run <slug> obs status --commit <sha> --wait 15
 ```
 
-It reads the traces in Logfire and says whether the latest commit is deployed and serving
-without errors. An error is an unhandled exception or a 5xx response: a 4xx, such as the 401 a
-signed-out visitor gets, does not count.
+It reads the traces in Logfire and waits up to 15 minutes for that commit. Its exit code is the
+answer:
 
-With `--commit <sha> --wait 15` it waits for that commit. Logfire only knows a version that has
-sent a trace, and a deployment that nobody has called yet has sent none, so while it waits
-`obs status` asks production's own `/api/healthz`. The address it asks is `PRODUCTION_URL` in
-`backend/src/<package>/obs.py`, generated as the platform's usual address for the project
-(`https://<slug>.vercel.app` for the `vercel` target, the answer `api_public_url` for the
-others): once the API is deployed, write the real address there if it is another one.
+| Exit code | Meaning |
+| --- | --- |
+| `0` | The commit is deployed and serving without errors. |
+| `1` | The commit is deployed, and there are errors since the deploy. |
+| `2` | The commit did not show up in time. The message says what production answered and where to look. |
+| `3` | There is no read token on this computer. |
 
-Which target fits which project is in [Choosing your options](../choosing-your-options.md), and
-the files each target generates are in [Options and defaults](../reference/options.md).
+An error is an unhandled exception or a 5xx response. A 4xx does not count: the 401 a signed-out
+visitor gets is the API answering as designed.
+
+!!! note "Why it also asks `/api/healthz`"
+
+    Logfire only knows a version that has sent a trace. A deployment nobody has called yet has
+    sent none. So while it waits, `obs status` asks production's own `/api/healthz`, which
+    answers with the commit it runs.
+
+    It asks the address in `PRODUCTION_URL`, in `backend/src/<package>/obs.py`. That address was
+    generated as the platform's usual one for your project: `https://<slug>.vercel.app` for the
+    `vercel` target, the answer `api_public_url` for the others. Once the API is deployed, write
+    the real address there if it is another one.
+
+## Next
+
+- Not sure which target fits? [Choosing your options](../choosing-your-options.md#api_deploy-where-the-api-runs)
+  compares them.
+- The files each target generates are in
+  [Options and defaults](../reference/options.md#what-each-deploy-target-generates).
+- `obs status` says the commit is not deployed? [If something fails](troubleshooting.md) has the
+  three usual causes.

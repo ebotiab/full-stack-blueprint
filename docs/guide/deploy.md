@@ -73,7 +73,15 @@ cd backend && uv run <slug> obs status
 ```
 
 It reads the traces in Logfire and says whether the latest commit is deployed and serving
-without errors.
+without errors. An error is an unhandled exception or a 5xx response: a 4xx, such as the 401 a
+signed-out visitor gets, does not count.
+
+With `--commit <sha> --wait 15` it waits for that commit. Logfire only knows a version that has
+sent a trace, and a deployment that nobody has called yet has sent none, so while it waits
+`obs status` asks production's own `/api/healthz`. The address it asks is `PRODUCTION_URL` in
+`backend/src/<package>/obs.py`, generated as the platform's usual address for the project
+(`https://<slug>.vercel.app` for the `vercel` target, the answer `api_public_url` for the
+others): once the API is deployed, write the real address there if it is another one.
 
 Which target fits which project is in [Choosing your options](../choosing-your-options.md), and
 the files each target generates are in [Options and defaults](../reference/options.md).

@@ -1,5 +1,6 @@
 {#- The one-time deploy steps. Included by the generated README (docs=markdown) or by a page of
     the documentation site (docs=zensical); see includes/README.md. -#}
+{%- set production_url = 'https://' ~ project_slug ~ '.vercel.app' if api_deploy == 'vercel' else api_public_url -%}
 Pushing to `main` deploys; the CI must pass first. These one-time steps connect the services.
 None of them is needed to develop locally.
 {%- if with_database %}
@@ -114,5 +115,8 @@ if the provider allows patterns, the preview URLs as redirect and logout URLs, a
 **After a deploy.** Ask your agent whether the commit is live and without errors: it looks in
 Logfire (the `look-at-production` skill). From your terminal,
 `cd backend && uv run {{ project_slug }} obs status --commit <sha> --wait 15` says when the commit is live and
-lists any error since.
+lists any error since. While it waits it asks production's own `/api/healthz`, because a
+deployment that nobody has called yet has sent no trace. It reads the address from
+`PRODUCTION_URL` in `backend/src/{{ package_name }}/obs.py`, generated as `{{ production_url }}`: once the API
+is deployed, write the real address there if it is another one.
 {#- No trailing newline: the file that includes this one decides the spacing. -#}

@@ -1,0 +1,51 @@
+// The visor's one cache policy (TanStack Query). Screens read with $api.useQuery and change with
+// $api.useMutation (src/api/client.ts); what happens around a request is decided here, once.
+import { MutationCache, {% if auth != 'none' %}QueryCache, {% endif %}QueryClient } from '@tanstack/react-query'
+
+import { statusOf } from './errors'
+{%- if auth == 'sessions' %}
+
+// A 401 to a query or a change means the API no longer knows who is asking: the session expired or
+// was ended elsewhere. No screen handles it: RequireSignIn (src/RequireSignIn.tsx) says here what
+// happens then, which is going back to the sign-in form.
+{%- elif auth == 'oidc' %}
+
+// A 401 to a query or a change means the API did not accept the access token: it expired before
+// the provider renewed it, or it is not one the API takes. No screen handles it: the gate
+// (src/RequireSignIn.tsx) says here what happens then, which is going back to the sign-in button.
+{%- endif %}
+{%- if auth != 'none' %}
+let unauthorized = () => {}
+
+/** Sets what a 401 does, and returns how to unset it (as the cleanup of a useEffect). */
+export function onUnauthorized(then: () => void): () => void {
+  unauthorized = then
+  return () => {
+    unauthorized = () => {}
+  }
+}
+
+function onError(error: unknown) {
+  if (statusOf(error) === 401) unauthorized()
+}
+{%- endif %}
+
+export const queryClient: QueryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // A 4xx is an answer: asking again does not change it. Anything else gets one more try.
+      retry: (failures, error) => failures < 1 && (statusOf(error) ?? 500) >= 500,
+    },
+  },
+{%- if auth != 'none' %}
+  queryCache: new QueryCache({ onError }),
+{%- endif %}
+  mutationCache: new MutationCache({
+    // After any successful change, refetch what is on screen. A form never lists the queries its
+    // change affects: it calls mutate(…, { onSuccess }) for what only it knows (closing, clearing).
+    onSuccess: () => queryClient.invalidateQueries(),
+{%- if auth != 'none' %}
+    onError,
+{%- endif %}
+  }),
+})

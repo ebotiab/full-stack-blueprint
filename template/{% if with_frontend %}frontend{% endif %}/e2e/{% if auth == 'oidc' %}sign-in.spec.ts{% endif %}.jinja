@@ -37,3 +37,25 @@ test('sends the access token with API requests', async ({ page }) => {
   await expect(page.getByText(text.signedInAs('user-1'))).toBeVisible()
   expect((await request).headers()['authorization']).toBe('Bearer test-token')
 })
+{%- if visor == 'app' %}
+
+// A 401 to any query or change means the API did not accept the access token: the visor forgets it
+// and goes back to the sign-in button by itself (src/api/queryClient.ts), whatever the screen.
+test('goes back to the sign-in button when the API refuses the token', async ({ page }) => {
+  const loaded = { id: 1, text: 'Loaded while signed in', created_at: '2026-11-18T10:05:00Z' }
+  let refused = false
+  await signIn(page)
+  await mockApi(page, {
+    'GET /api/messages': () =>
+      refused ? { status: 401, json: { detail: 'Token expired.' } } : { json: [loaded] },
+  })
+  await page.goto('/')
+  await expect(page.getByText(loaded.text)).toBeVisible()
+  refused = true
+  // Back on the tab, the screen asks again: TanStack Query refetches when the window gets focus.
+  await page.evaluate('window.dispatchEvent(new Event("visibilitychange"))')
+  await expect(page.getByRole('button', { name: text.signIn })).toBeVisible()
+  await expect(page.getByRole('alert')).toBeHidden()
+  await expect(page.getByText(loaded.text)).toBeHidden()
+})
+{%- endif %}

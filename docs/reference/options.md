@@ -222,7 +222,9 @@ which fetches in a `useEffect`, and the visor has no library beyond React. `app`
   fails `make check`.
 - **One cache policy**, in `src/api/queryClient.ts`. Every successful change refreshes what is on
   screen, so a form calls `mutate(…, { onSuccess })` only to clear or close itself. A request that
-  got a 4xx is not retried; anything else gets one more try. Signing out empties the cache.
+  got a 4xx is not retried; anything else gets one more try. Signing out empties the cache. With
+  sign-in, so does a 401 to any query or change (an expired session, an access token the API does
+  not accept), which also takes the visor back to signing in: no screen handles it.
 - **The HTTP status of a failed request.** The query hooks pass on the body of the API's answer
   and drop its status. A middleware of the client copies the status into the body:
   `statusOf(error)` reads it, and `problem(error, { 409: text.nameTaken })` returns what the
@@ -231,8 +233,9 @@ which fetches in a `useEffect`, and the visor has no library beyond React. `app`
   at `/messages/:id`. For them the example API gains `POST /api/messages` and
   `GET /api/messages/{message_id}`; without a database it keeps the messages in memory.
 - **Tests.** Playwright covers the list, the form, the refresh after a change, a refused message
-  (422), a missing one (404), an unknown address and, with `auth=sessions`, the empty cache after
-  signing out. Vitest covers `errors.ts`, and pytest the two new routes.
+  (422), a missing one (404), an unknown address, with sign-in the return to signing in on a 401
+  and, with `auth=sessions`, the empty cache after signing out. Vitest covers `errors.ts`, and
+  pytest the two new routes.
 
 With sign-in, the frame shows who is signed in and the sign-out. It reads them with
 `useSignedIn()`, as any screen can.

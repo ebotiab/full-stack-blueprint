@@ -7,7 +7,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 
 import { api } from './api/client'
 {%- if visor == 'app' %}
-import { queryClient } from './api/queryClient'
+import { onUnauthorized, queryClient } from './api/queryClient'
 {%- endif %}
 {%- if email == 'smtp' %}
 import { PasswordReset } from './PasswordReset'
@@ -45,6 +45,19 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
       active = false
     }
   }, [])
+{%- if visor == 'app' %}
+
+  // The session expired or was ended elsewhere: the API answered 401 to a screen's request
+  // (src/api/queryClient.ts). Back to the form, with nothing of what the API answered before.
+  useEffect(
+    () =>
+      onUnauthorized(() => {
+        queryClient.clear()
+        setState({ status: 'signed-out' })
+      }),
+    [],
+  )
+{%- endif %}
 
   function signOut() {
 {%- if visor == 'app' %}

@@ -48,7 +48,7 @@ and an update rewrites what the template improved ("Template updates").
 - `frontend/`: the visor. Vite, React, TypeScript{% if ui == 'tailwind' %}, Tailwind CSS 4 (Vite plugin, theme in `src/index.css`){% endif %}{% if visor == 'app' %}, React Router, TanStack Query{% endif %}, oxlint (with type-aware rules), oxfmt, Vitest, Playwright.
 {%- if visor == 'app' %}
   - `src/App.tsx`: the frame around every screen and the table of screens, one `<Route>` per address (React Router). A screen is a component in `src/<feature>/`; the example's two are in `src/messages/`. `src/NotFound.tsx` answers an address with no screen.
-  - `src/api/client.ts`: the typed API client (`openapi-fetch`) and `$api`, the React Query hooks over it (`openapi-react-query`). `src/api/schema.d.ts` is generated from `backend/openapi.json`: never edit it. `src/api/queryClient.ts`: the one cache policy (what is retried, what a change refreshes). `src/api/errors.ts`: the HTTP status of a failed request (`statusOf`) and what a screen says about it (`problem`).
+  - `src/api/client.ts`: the typed API client (`openapi-fetch`) and `$api`, the React Query hooks over it (`openapi-react-query`). `src/api/schema.d.ts` is generated from `backend/openapi.json`: never edit it. `src/api/queryClient.ts`: the one cache policy (what is retried, what a change refreshes{% if auth != 'none' %}, what a 401 does{% endif %}). `src/api/errors.ts`: the HTTP status of a failed request (`statusOf`) and what a screen says about it (`problem`).
 {%- else %}
   - `src/api/client.ts`: the typed API client (`openapi-fetch`). `src/api/schema.d.ts` is generated from `backend/openapi.json`: never edit it.
 {%- endif %}
@@ -283,7 +283,8 @@ its level, stop and say so on the issue instead of pushing through.
   `<p role="alert">{problem(error, { 409: text.nameTaken })}</p>` (`src/api/errors.ts`): the words
   for each status the screen can explain, and "not responding" for the rest; `statusOf(error)`
   gives the status when the screen must branch on it.{% if auth != 'none' %} The user and the sign-out come from
-  `useSignedIn()`.{% endif %} Add a library only when the visor needs it, in its own pull request: a form
+  `useSignedIn()`. A 401 to any query or change already empties the cache and takes the visor back
+  to signing in (`src/api/queryClient.ts`): no screen handles a 401.{% endif %} Add a library only when the visor needs it, in its own pull request: a form
   library once forms need more validation than the browser's.
   {% if ui == 'tailwind' %}Style components with Tailwind utility classes in `className`; `src/index.css` only holds
   the theme and the base look of plain elements. A native `<dialog>` needs the class `m-auto`:

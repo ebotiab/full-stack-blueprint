@@ -23,6 +23,7 @@ nav = [
     { "Work with a coding agent" = "guide/work-with-an-agent.md" },
     { "Deploy" = "guide/deploy.md" },
     { "Update a project" = "guide/update.md" },
+    { "Common questions" = "guide/faq.md" },
     { "If something fails" = "guide/troubleshooting.md" },
   ] },
   { "Concepts" = [

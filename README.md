@@ -49,7 +49,7 @@ make setup   # dependencies, database, migrations, API types
 make dev     # API on :8000, visor on :5173
 ```
 
-Open http://127.0.0.1:5173: the app is running. `make check` runs everything the CI runs.
+Open http://localhost:5173: the app is running. `make check` runs everything the CI runs.
 The commit examples use the default `commit_style=gitmoji`. Choose `--data commit_style=plain`
 when generating to omit emojis from commit subjects, PR titles and squash subjects; omit the
 emoji in these examples too. See [Commit style](#commit-style).

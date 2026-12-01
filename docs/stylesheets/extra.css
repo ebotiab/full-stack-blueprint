@@ -12,3 +12,67 @@
   max-width: 38rem;
   color: var(--md-default-fg-color--light);
 }
+
+/* A screenshot of a generated project: a thin frame, so a white page does not melt into a white
+   background (and a dark one into a dark background). */
+.md-typeset img.screenshot {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.4rem;
+}
+
+/* A sequence drawn as boxes with arrows: `<div class="flow" markdown>` around a numbered list.
+   The boxes sit in a row on a wide screen and stack on a phone, where a wide diagram would
+   shrink until nobody can read it. */
+.md-typeset .flow ol {
+  display: flex;
+  gap: 1.4rem;
+  margin: 1.2em 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: flow;
+}
+.md-typeset .flow ol > li {
+  position: relative;
+  flex: 1 1 0;
+  margin: 0;
+  padding: 0.6rem 0.7rem 0.7rem;
+  border: 1px solid var(--md-accent-fg-color);
+  border-radius: 0.4rem;
+  background: var(--md-accent-fg-color--transparent);
+  font-size: 0.68rem;
+  line-height: 1.45;
+  counter-increment: flow;
+}
+.md-typeset .flow ol > li::before {
+  content: counter(flow);
+  display: block;
+  margin-bottom: 0.15rem;
+  color: var(--md-accent-fg-color);
+  font-weight: 700;
+}
+.md-typeset .flow ol > li:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  top: 50%;
+  right: -1.15rem;
+  transform: translateY(-50%);
+  color: var(--md-default-fg-color--light);
+  font-size: 0.8rem;
+}
+@media screen and (max-width: 44.984375em) {
+  .md-typeset .flow ol {
+    flex-direction: column;
+    gap: 1.3rem;
+  }
+  .md-typeset .flow ol > li {
+    font-size: 0.75rem;
+  }
+  .md-typeset .flow ol > li:not(:last-child)::after {
+    content: "↓";
+    top: auto;
+    right: auto;
+    bottom: -1.3rem;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}

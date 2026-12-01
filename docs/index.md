@@ -7,17 +7,55 @@ hide:
 
 # full-stack-blueprint
 
-<p class="tagline">A Python + React web project, ready in minutes and built for coding agents:
-FastAPI, PostgreSQL, React and TypeScript, with tests, CI and deploy configuration included.</p>
+<p class="tagline">A Python + React web project, generated in minutes.
+You direct, the coding agent works.</p>
 
 [Quick start](guide/quick-start.md){ .md-button .md-button--primary }
 [Step-by-step guide](guide/step-by-step.md){ .md-button }
 
 </div>
 
-full-stack-blueprint is a **template**: you answer a few questions and it generates a complete
-web project in a folder of your own. From then on the project is yours. You direct the work and a
-coding agent, such as Claude Code, writes most of the code.
+full-stack-blueprint is a **template**. Answer a few questions and it writes a complete web
+project into a folder of your own: an API, a browser app, a database, the tests and the deploy
+configuration. From then on the project is yours.
+
+It is built for one way of working: **you direct, the coding agent works**. You say what you
+want. An agent such as Claude Code or Codex writes the code, checks it and ships it.
+
+## From nothing to production
+
+Four steps, each with its own page.
+
+<div class="grid cards" markdown>
+
+- :lucide-file-plus: **1. Generate**
+
+    Answer the template's questions. You get a project in its own folder, in a few minutes.
+
+    [Create your project](guide/step-by-step.md)
+
+- :lucide-play: **2. Run**
+
+    `make setup` installs everything. `make dev` runs the API and the browser app on your
+    computer.
+
+    [Quick start](guide/quick-start.md)
+
+- :lucide-bot: **3. Build**
+
+    Ask the agent for a change. It writes the code and the tests, and opens a pull request.
+
+    [Work with a coding agent](guide/work-with-an-agent.md)
+
+- :lucide-rocket: **4. Deploy**
+
+    Connect the services once. After that, merging into `main` deploys.
+
+    [Deploy](guide/deploy.md)
+
+</div>
+
+You need no cloud account until step 4.
 
 ## What you get
 
@@ -33,35 +71,47 @@ coding agent, such as Claude Code, writes most of the code.
 
 - :lucide-database: **A database** *(optional)*
 
-    PostgreSQL 18 in Docker on your machine, Neon in production.
+    PostgreSQL 18 in Docker on your computer, Neon in production.
 
 - :lucide-circle-check: **Checks**
 
-    Format, lint, types, tests against a real database and browser tests, all in one
-    `make check`.
+    Format, lint, types, tests against a real database and browser tests. One command runs them
+    all: `make check`.
 
 - :lucide-rocket: **Deploy**
 
-    Render (default), FastAPI Cloud, Railway or Vercel for the API; Vercel for the visor.
+    Render (default), FastAPI Cloud, Railway or Vercel for the API. Vercel for the visor.
 
 - :lucide-bot: **Instructions for agents**
 
-    An `AGENTS.md`, skills and commands that never ask, for Claude Code, Codex, Cursor and others.
+    An `AGENTS.md`, skills and commands that never ask. Claude Code and Codex find the same
+    instructions; Cursor and others read `AGENTS.md` too.
 
 </div>
 
-!!! tip "See the result before you start"
+A new project starts small on purpose: one page that lists messages from the database, with the
+API route, the migration and the tests behind it. You replace the example with your own work.
+
+<figure markdown>
+  ![The visor of a new project: the project's name and one message from the database](assets/visor-light.png#only-light){ .screenshot width="640" }
+  ![The visor of a new project: the project's name and one message from the database](assets/visor-dark.png#only-dark){ .screenshot width="640" }
+  <figcaption>The visor of a new project, right after <code>make dev</code>.</figcaption>
+</figure>
+
+!!! tip "See a whole project before you start"
 
     [full-stack-blueprint-example](https://github.com/ebotiab/full-stack-blueprint-example) is a
     project generated from this template and updated at every release. Browse its code, its
-    README and its passing CI to see exactly what you will get.
+    README and its passing CI.
 
 ## How it fits together
 
-What runs:
+**What runs.** The browser loads the visor. The visor calls the API under `/api`. The API asks
+PostgreSQL. Both report to Logfire, where the agent looks when it needs to know what production
+is doing.
 
 ```mermaid
-flowchart LR
+flowchart TD
     browser(["Browser"])
     subgraph project["Your project"]
         visor["Visor<br/>React · Vite · TypeScript"]
@@ -69,22 +119,26 @@ flowchart LR
         db[("PostgreSQL")]
     end
     logfire["Logfire<br/>traces and errors"]
+    agent(["Coding agent"])
     browser --> visor
     visor -- "/api, typed client" --> api
     api -- "plain SQL" --> db
-    visor -.-> logfire
-    api -.-> logfire
+    visor -. "browser errors" .-> logfire
+    api -. "a trace of every request" .-> logfire
+    agent -. "asks, through its MCP server" .-> logfire
 ```
 
-How a change reaches production:
+**How a change reaches production.** You ask once. The rest happens without you.
 
-```mermaid
-flowchart LR
-    ask["You ask<br/>for a change"] --> agent["The agent writes code<br/>and tests, then runs<br/>make check"]
-    agent --> pr["Pull request:<br/>CI runs the<br/>same checks"]
-    pr --> deploy["Auto-merge<br/>into main,<br/>then deploy"]
-    deploy --> obs["obs status<br/>confirms it<br/>in Logfire"]
-```
+<div class="flow" markdown>
+
+1. **You ask** for a change.
+2. **The agent** writes the code and its tests, and runs `make check`.
+3. **A pull request** opens. The CI runs the same checks.
+4. **It merges itself** into `main`, and that deploys.
+5. **The agent confirms** in Logfire that the commit is live and clean.
+
+</div>
 
 ## Where to go next
 
@@ -92,21 +146,29 @@ flowchart LR
 
 - **I want a project now**
 
-    [Quick start](guide/quick-start.md) if your computer already has the tools;
-    the [step-by-step guide](guide/step-by-step.md) if it does not.
+    [Quick start](guide/quick-start.md) if your computer already has the tools.
+    The [step-by-step guide](guide/step-by-step.md) if it does not.
+
+- **I have questions first**
+
+    [Common questions](guide/faq.md): what it costs, what you need to know, which agents work.
 
 - **I want to understand the choices**
 
-    [Developing with coding agents](concepts/coding-agents.md) explains the way of working, and
-    [Why these tools](concepts/why-these-tools.md) what each tool is for.
+    [Developing with coding agents](concepts/coding-agents.md) explains the way of working.
+    [Why these tools](concepts/why-these-tools.md) says what each tool is for.
 
 - **I am deciding my answers**
 
     [Choosing your options](choosing-your-options.md) has recipes by kind of project and a
     decision tree.
 
-- **A word I do not know**
+- **I found a word I do not know**
 
     The [glossary](concepts/glossary.md) explains the terms these pages use.
+
+- **Something failed**
+
+    [If something fails](guide/troubleshooting.md) lists the usual causes and their fixes.
 
 </div>

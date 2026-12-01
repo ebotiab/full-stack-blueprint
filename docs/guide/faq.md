@@ -40,8 +40,8 @@ covers for agents, and you run the same `make` commands.
 
 ### Do I need Docker?
 
-Only for the local database. Docker runs PostgreSQL on your computer, the same version as
-production. A project generated with `with_database=false` needs no Docker.
+Only for the local database. Docker runs PostgreSQL 18 on your computer, so you install no
+database yourself. A project generated with `with_database=false` needs no Docker.
 
 ### Does it work on Windows?
 

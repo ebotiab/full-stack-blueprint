@@ -71,8 +71,8 @@ Two ideas explain most of the choices:
     service.
 
 **[Docker](https://www.docker.com)**
-:   Runs programs in isolated *containers*. Here it runs PostgreSQL on your computer, the same
-    version as production, without installing it on your system.
+:   Runs programs in isolated *containers*. Here it runs PostgreSQL 18 on your computer, without
+    installing it on your system.
 
 **[Neon](https://neon.com)**
 :   A hosted PostgreSQL for production, with a free plan and regions in the EU.

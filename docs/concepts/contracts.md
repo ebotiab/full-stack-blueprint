@@ -63,8 +63,8 @@ make types
 ### Tests against a real database
 
 Many projects test against a fake database. It is faster to set up, and it accepts queries the
-real one would reject. Here the tests run the real SQL against a real PostgreSQL, the same
-version as production: in Docker on your computer, as a service in the CI. A query with a typo
+real one would reject. Here the tests run the real SQL against a real PostgreSQL 18: in Docker
+on your computer, as a service in the CI. A query with a typo
 in a column name fails a test, not a user's request.
 
 ### Browser tests
@@ -91,8 +91,8 @@ The CI runs the same `make` targets as your computer. Both always agree on what 
 
 ## What `make check` runs
 
-A project generated with the defaults runs these 15 steps. Options add a few: a documentation
-site adds its build.
+A project generated with the defaults runs these 15 steps. A documentation site
+(`docs=zensical`) adds one more: its build.
 
 | Step | What it catches |
 | --- | --- |

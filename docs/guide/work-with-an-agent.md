@@ -57,8 +57,8 @@ Every pull request has the same five parts, so you always know where to look:
 
 ## What the agent reads
 
-Claude Code and Codex find the same instructions in a project. `make check` fails if one of
-these files goes missing.
+Claude Code and Codex find the same instructions and skills in a project. `make check` fails if
+`AGENTS.md`, the import in `CLAUDE.md` or the link to the skills goes missing.
 
 | | Claude Code | Codex |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ The same checks guard every level. That is what makes a lighter model safe to us
 
 ```mermaid
 flowchart TD
-    idea["Idea<br/>a new issue, no label"]
+    idea["Idea<br/>a new issue, not approved yet"]
     approved["Approved<br/>label approved, listed in the Queue"]
     progress["In progress<br/>one session, one branch"]
     pr["Pull request<br/>the CI runs the checks"]

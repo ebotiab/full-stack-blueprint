@@ -62,7 +62,8 @@ What happens when a pull request merges into `main`:
 | `fastapi_cloud` | The workflow `deploy-api.yml`, on every green `main` | When the API starts |
 | `vercel` | The workflow `deploy.yml` with a database; Vercel's Git integration without one | In the workflow, before the code goes live |
 
-Vercel deploys the visor when a push to `main` changes it.
+When the API is elsewhere, Vercel deploys the visor when a push to `main` changes it. With the
+`vercel` target, the visor and the API deploy together.
 
 ## 1. For every project
 

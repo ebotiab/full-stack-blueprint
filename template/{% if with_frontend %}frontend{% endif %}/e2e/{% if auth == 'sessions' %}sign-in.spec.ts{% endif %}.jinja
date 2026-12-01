@@ -39,3 +39,24 @@ test('signs out', async ({ page }) => {
   await page.getByRole('button', { name: text.signOut }).click()
   await expect(page.getByRole('form', { name: text.signIn })).toBeVisible()
 })
+{%- if visor == 'app' %}
+
+// Signing out empties the cache of what the API answered (src/RequireSignIn.tsx). Here the API
+// stops answering afterwards, so anything still listed would be the first user's.
+test('does not show the next user what the previous one loaded', async ({ page }) => {
+  const first = { id: 1, text: 'Only for the first user', created_at: '2026-11-18T10:05:00Z' }
+  let down = false
+  await mockApi(page, {
+    'GET /api/messages': () => (down ? { status: 503, json: {} } : { json: [first] }),
+    'POST /api/auth/logout': { status: 204 },
+    'POST /api/auth/login': { json: user },
+  })
+  await page.goto('/')
+  await expect(page.getByText(first.text)).toBeVisible()
+  await page.getByRole('button', { name: text.signOut }).click()
+  down = true
+  await fillAndSubmit(page)
+  await expect(page.getByRole('alert')).toHaveText(text.unavailable)
+  await expect(page.getByText(first.text)).toBeHidden()
+})
+{%- endif %}

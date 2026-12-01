@@ -61,7 +61,7 @@ Neon or Logfire without the user's explicit go-ahead.
   background; `reference/` has what each option adds. `uvx zensical@0.1.4 serve` previews it
   (under `/full-stack-blueprint/`); `uvx zensical@0.1.4 build --strict` is what the CI runs.
 - `.github/dependabot.yml`: weekly updates of the actions this repository's CI uses.
-- `.github/workflows/ci.yml`: five combinations that cover every value of every option, the
+- `.github/workflows/ci.yml`: seven combinations that cover every value of every option, the
   name-length check, the update check (with the GitHub set-up check) and the cloud-session job.
 - `.github/workflows/release.yml` and `.github/release.yml`: at every pushed tag, publish the
   GitHub Release; its notes open with the tag's message and list the pull requests merged since
@@ -136,7 +136,8 @@ Neon or Logfire without the user's explicit go-ahead.
   Two versions are held back: Python 3.15 until every deploy target runs it (Vercel's Python
   runtime, FastAPI Cloud) and PostgreSQL 19 until its first minor release and Neon offer it. The
   same section lists where each version is written. openapi-typescript (maintenance mode)
-  gives way to openapi-typesafe at its 1.0; that section says how.
+  gives way to openapi-typesafe at its 1.0, with `openapi-fetch` and, in `visor=app`,
+  `openapi-react-query`; that section says how.
 - **Pull requests**: small, one task each, a description with what, why, what to review and which
   checks ran; `gh pr merge --squash --auto` once complete (if the CI already passed, `--auto`
   refuses with "clean status": use `gh pr merge --squash`).

@@ -3,8 +3,9 @@
 # commit, add to it what a real project adds (a make target in project.mk, its own text between
 # the project markers of AGENTS.md and README.md), change a copy of the template in the lines
 # next to those places, update the project and verify that both sides' changes are there with no
-# conflicts. Then turn on sign-in (`--data auth=sessions`) the same way, as an existing project
-# would. Needs only git, copier and make (no make setup).
+# conflicts. Then turn on sign-in (`--data auth=sessions`) and the visor with several screens
+# (`--data visor=app`) the same way, as an existing project would. Needs only git, copier and make
+# (no make setup).
 #
 #   scripts/check-update.sh <work-dir>
 set -euo pipefail
@@ -112,4 +113,19 @@ if git grep -nE '^(<<<<<<<|>>>>>>>)' -- . ':!*.lock' || find . -name '*.rej' -no
   exit 1
 fi
 echo "==> turning on auth=sessions applied cleanly:"
+git status --short
+
+git add -A
+git "${git_id[@]}" commit -qm "Turn on sign-in"
+copier update --defaults --vcs-ref HEAD --data visor=app --conflict inline
+for file in frontend/src/api/queryClient.ts frontend/src/messages/MessageList.tsx frontend/e2e/messages.spec.ts; do
+  [ -f "$file" ] || { echo "copier update --data visor=app did not add $file." >&2; exit 1; }
+done
+grep -qF '<Routes>' frontend/src/App.tsx \
+  || { echo "copier update --data visor=app did not turn App.tsx into the table of screens." >&2; exit 1; }
+if git grep -nE '^(<<<<<<<|>>>>>>>)' -- . ':!*.lock' || find . -name '*.rej' -not -path './.git/*' | grep -q .; then
+  echo "copier update --data visor=app left conflicts." >&2
+  exit 1
+fi
+echo "==> turning on visor=app applied cleanly:"
 git status --short

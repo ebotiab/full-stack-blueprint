@@ -1,3 +1,28 @@
+{% if visor == 'app' -%}
+import { text } from '../src/text.ts'
+import { expect, mockApi, {% if auth == 'oidc' %}signIn, {% endif %}test } from './api.ts'
+{%- if auth == 'sessions' %}
+
+// mockApi answers GET /api/auth/me with a signed-in user: e2e/sign-in.spec.ts tests the form.
+{%- elif auth == 'oidc' %}
+
+// Signed in: e2e/sign-in.spec.ts tests signing in.
+test.beforeEach(async ({ page }) => {
+  await signIn(page)
+})
+{%- endif %}
+
+// The frame of the visor (src/App.tsx): its addresses. The example's screens have their own
+// tests, e2e/messages.spec.ts.
+test('says so at an address with no screen, and leads back to the start', async ({ page }) => {
+  await mockApi(page)
+  await page.goto('/no/such/screen')
+  await expect(page.getByRole('heading', { name: text.notFound })).toBeVisible()
+  await page.getByRole('link', { name: text.backHome }).click()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('heading', { name: text.notFound })).toBeHidden()
+})
+{% else -%}
 import { text } from '../src/text.ts'
 import { expect, mockApi, {% if auth == 'oidc' %}signIn, {% endif %}test } from './api.ts'
 {%- if auth == 'sessions' %}
@@ -36,3 +61,4 @@ test('says so when the API does not answer', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('alert')).toHaveText(text.unavailable)
 })
+{% endif -%}

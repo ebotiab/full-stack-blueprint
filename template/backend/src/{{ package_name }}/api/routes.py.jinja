@@ -1,13 +1,17 @@
+{%- set app = with_frontend and visor == 'app' -%}
 """Example routes. Replace /api/messages with your own; keep /api/healthz for the platform."""
 
 import datetime as dt
 
-from fastapi import APIRouter
-from pydantic import BaseModel
+from fastapi import APIRouter{% if app %}, HTTPException{% endif %}
+from pydantic import BaseModel{% if app %}, Field{% endif %}
 
 from .. import __version__
 {%- if auth != 'none' %}
 from ..auth.deps import CurrentUser
+{%- endif %}
+{%- if app and with_database %}
+from ..db.pool import fetch_one
 {%- endif %}
 from ..observability import deployed_commit
 {%- if with_database %}
@@ -27,6 +31,20 @@ class Message(BaseModel):
     id: int
     text: str
     created_at: dt.datetime
+{%- if app %}
+
+
+class NewMessage(BaseModel):
+    text: str = Field(min_length=1, max_length=280)
+{%- endif %}
+{%- if app and not with_database %}
+
+
+#: This project has no database: the example keeps its messages here, until the process restarts.
+MESSAGES = [
+    Message(id=1, text="Hello from FastAPI", created_at=dt.datetime(2026, 1, 1, tzinfo=dt.UTC))
+]
+{%- endif %}
 
 
 @router.get("/healthz", tags=["system"])
@@ -46,6 +64,10 @@ async def list_messages(conn: ConnectionDep) -> list[Message]:
 {%- endif %}
     rows = await conn.fetch("SELECT id, text, created_at FROM messages ORDER BY id DESC LIMIT 50")
     return [Message(**dict(row)) for row in rows]
+{%- elif app %}
+async def list_messages({% if auth != 'none' %}user: CurrentUser{% endif %}) -> list[Message]:
+    """Messages from memory, newest first{% if auth != 'none' %}. Only for signed-in users{% endif %}."""
+    return MESSAGES[::-1]
 {%- elif auth != 'none' %}
 async def list_messages(user: CurrentUser) -> list[Message]:
     """A fixed message (this project has no database), only for signed-in users."""
@@ -56,4 +78,42 @@ async def list_messages() -> list[Message]:
     """A fixed message: this project has no database."""
     created = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
     return [Message(id=1, text="Hello from FastAPI", created_at=created)]
+{%- endif %}
+{%- if app %}
+{%- set user = ', user: CurrentUser' if auth != 'none' else '' %}
+
+
+@router.post("/messages", status_code=201, tags=["messages"])
+{%- if with_database %}
+async def create_message(new: NewMessage, conn: ConnectionDep{{ user }}) -> Message:
+    """Add a message{% if auth != 'none' %}. Only for signed-in users{% endif %}."""
+    row = await fetch_one(
+        conn, "INSERT INTO messages (text) VALUES ($1) RETURNING id, text, created_at", new.text
+    )
+    return Message(**dict(row))
+{%- else %}
+async def create_message(new: NewMessage{{ user }}) -> Message:
+    """Add a message{% if auth != 'none' %}. Only for signed-in users{% endif %}."""
+    message = Message(id=len(MESSAGES) + 1, text=new.text, created_at=dt.datetime.now(dt.UTC))
+    MESSAGES.append(message)
+    return message
+{%- endif %}
+
+
+@router.get("/messages/{message_id}", tags=["messages"])
+{%- if with_database %}
+async def get_message(message_id: int, conn: ConnectionDep{{ user }}) -> Message:
+    """One message; 404 when there is none with that id{% if auth != 'none' %}. Only for signed-in users{% endif %}."""
+    row = await conn.fetchrow("SELECT id, text, created_at FROM messages WHERE id = $1", message_id)
+    if row is None:
+        raise HTTPException(404, "No such message.")
+    return Message(**dict(row))
+{%- else %}
+async def get_message(message_id: int{{ user }}) -> Message:
+    """One message; 404 when there is none with that id{% if auth != 'none' %}. Only for signed-in users{% endif %}."""
+    for message in MESSAGES:
+        if message.id == message_id:
+            return message
+    raise HTTPException(404, "No such message.")
+{%- endif %}
 {%- endif %}

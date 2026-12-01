@@ -31,6 +31,7 @@ in the recipes, [answer the questions](#decide-step-by-step) of the decision tre
 | 🧪 **A prototype, a demo, a first version** | *(none: the defaults)* | Visor + API + PostgreSQL, no accounts, API on Render |
 | 🔐 **An internal tool or dashboard** for a team, with login | `--data auth=sessions --data email=smtp` | Accounts with email and password, password reset by email, API keys for scripts |
 | 🏢 **A SaaS for companies** that need SSO, organizations or MFA | `--data auth=oidc --data email=smtp` | Sign-in through Auth0, Keycloak, Zitadel… (the provider owns the accounts), outgoing email |
+| 🗂️ **An application with several screens**: lists, forms, detail pages | `--data visor=app` (plus the sign-in flags above) | A frame with a screen per address, query hooks typed from the API schema and one cache policy, instead of a single page |
 | 🤖 **An API for scripts, services or partners**, no browser UI | `--data with_frontend=false --data auth=sessions` | API only; callers use API keys you create with the CLI |
 | 📊 **A public API or open data** that anyone can read | `--data with_frontend=false` | API + PostgreSQL, no accounts |
 | ⏱️ **An app that imports, syncs or sends digests on a schedule** | `--data jobs=postgres` | Queued and periodic background jobs in PostgreSQL, with retries |
@@ -109,6 +110,20 @@ has the details.
 With `tailwind`, the generated pages keep their markup and get their look from a few base rules
 in `src/index.css`. New components use utility classes. Ready components (shadcn/ui) come later,
 from its CLI, if the project wants them.
+
+#### 🧭 `visor`: one page or several screens (only with the visor)
+
+| | 📄 `page` (default) | 🗂️ `app` |
+| --- | --- | --- |
+| **What you get** | One page: the example in a single component, with no library beyond React | A frame with screens at their own addresses (React Router), query hooks typed from the API schema (TanStack Query), one cache policy, and the example as a list with a form and a detail screen |
+| **How a screen gets its data** | A `fetch` in a `useEffect`, through the typed client | `$api.useQuery` and `$api.useMutation`: typed from the same schema, cached, and refreshed after every change |
+| **Best for** | A dashboard, a status page, one form: anything that stays on one screen | An application: several screens, forms, and data that more than one of them shows |
+| **Keep in mind** | The second screen means adding a router and a query library yourself | Three more dependencies, and two more routes in the example API |
+
+Choose `app` when you already know the project has more than one screen. Switching later is
+`copier update --defaults --data visor=app`: clean while the project still has the example
+screen, and a merge by hand once you have replaced it.
+[Options and defaults](reference/options.md#what-visor-app-adds) lists each piece.
 
 ### 🐘 `with_database`: PostgreSQL
 

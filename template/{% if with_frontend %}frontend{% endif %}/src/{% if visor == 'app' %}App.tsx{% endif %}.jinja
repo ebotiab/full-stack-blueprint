@@ -1,0 +1,42 @@
+import { Link, Route, Routes } from 'react-router'
+
+import { MessageList } from './messages/MessageList'
+import { MessagePage } from './messages/MessagePage'
+import { NotFound } from './NotFound'
+{%- if auth != 'none' %}
+import { useSignedIn } from './signedIn'
+import { text } from './text'
+{%- endif %}
+
+// The frame around every screen and the table of screens: one <Route> per address. A screen is a
+// component in its own file (src/<feature>/…) that reads its data with $api.useQuery
+// (src/api/client.ts){% if auth != 'none' %} and, when it needs them, the user and signOut with useSignedIn(){% endif %}.
+export function App() {
+{%- if auth != 'none' %}
+  const { user, signOut } = useSignedIn()
+{%- endif %}
+  return (
+    <>
+      <header>
+        <Link to="/">{document.title}</Link>
+{%- if auth == 'sessions' %}
+        {text.signedInAs(user.email)}
+{%- elif auth == 'oidc' %}
+        {text.signedInAs(user.email ?? user.sub)}
+{%- endif %}
+{%- if auth != 'none' %}
+        <button type="button" onClick={signOut}>
+          {text.signOut}
+        </button>
+{%- endif %}
+      </header>
+      <main>
+        <Routes>
+          <Route index element={<MessageList />} />
+          <Route path="messages/:id" element={<MessagePage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+    </>
+  )
+}

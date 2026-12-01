@@ -57,12 +57,16 @@ flowchart TD
 The same path has a test at each end: `backend/tests/test_messages.py` for the route, against
 the real database, and `frontend/e2e/home.spec.ts` for the page, in a real browser.
 
+With `visor=app` the example is two screens, a list with a form and one message at its own
+address, and `App.tsx` is the table of screens.
+[What `visor: app` adds](options.md#what-visor-app-adds) has the map.
+
 ## The parts
 
 | Part | Where | What it has |
 | --- | --- | --- |
 | **API** | `backend/` | Python 3.14 with uv, FastAPI, asyncpg without an ORM, a small SQL migration runner, pydantic-settings, a Typer CLI, Logfire, pytest against a real PostgreSQL, ruff, and pyright or ty. |
-| **Visor** *(optional)* | `frontend/` | Vite 8, React 19, TypeScript 7, Tailwind CSS 4 or plain CSS, a client typed from the API's schema, oxlint, oxfmt, Vitest, Playwright, browser errors sent to Logfire, and Vercel Web Analytics. |
+| **Visor** *(optional)* | `frontend/` | Vite 8, React 19, TypeScript 7, Tailwind CSS 4 or plain CSS, a client typed from the API's schema, oxlint, oxfmt, Vitest, Playwright, browser errors sent to Logfire, and Vercel Web Analytics. With `visor=app`, also React Router 8 and TanStack Query 5, with hooks typed from the same schema. |
 | **Database** *(optional)* | `docker-compose.yml` | PostgreSQL 18 in Docker for development. Neon in production. |
 | **Deploy** | `render.yaml` and others | The API on Render (default), FastAPI Cloud, Railway or Vercel. The visor on Vercel. Only the chosen target's files are generated, in an EU region wherever the platform has one. |
 | **Optional parts** | | Sign-in (`auth`), outgoing email (`email`), background jobs (`jobs`), an LLM agent (`agent`) and a documentation site (`docs`). [Options and defaults](options.md) says what each adds. |

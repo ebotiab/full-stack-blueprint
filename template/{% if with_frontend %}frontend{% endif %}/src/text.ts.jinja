@@ -8,6 +8,17 @@ export const LOCALE = '{{ 'en-GB' if interface_language == 'en' else interface_l
 export const text = {
   loading: 'Loading…',
   unavailable: 'The API is not responding. Try again later.',
+{%- if visor == 'app' %}
+  notFound: 'There is nothing at this address.',
+  backHome: 'Back to the start',
+  // The example's screens (src/messages/): these go when the example goes.
+  messages: 'Messages',
+  newMessage: 'New message',
+  add: 'Add',
+  messageRefused: 'A message needs between 1 and 280 characters.',
+  noSuchMessage: 'There is no such message.',
+  allMessages: 'All messages',
+{%- endif %}
 {%- if auth != 'none' %}
   signIn: 'Sign in',
   signOut: 'Sign out',

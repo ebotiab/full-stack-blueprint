@@ -157,6 +157,20 @@ ui:
     "Tailwind CSS 4: utility classes in the components": tailwind
     "Plain CSS: one small stylesheet": css
 
+# What the visor starts as. `page` (default): one page, the example in a single component that
+# fetches in a useEffect, with no library beyond React. `app`: a starting point for several screens:
+# React Router, TanStack Query hooks typed from the API schema (openapi-react-query), one cache
+# policy, the HTTP status of a failed request, and the example as two screens (a list with a form
+# and one message at its own address), which also adds two routes to the example API.
+visor:
+  type: str
+  help: What the visor starts as.
+  default: page
+  when: "{{ with_frontend }}"
+  choices:
+    "One page: the example in a single component, no router or query library": page
+    "App: several screens, with React Router and query hooks typed from the API schema": app
+
 # The visor's language: `<html lang>` and how it formats dates. Its strings stay in English in
 # frontend/src/text.ts, the one file to translate (the sign-in forms and their tests read it). `en`
 # formats dates the British way ("18 Nov 2026"), as the visor always has.

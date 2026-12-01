@@ -25,6 +25,7 @@ The first six name things. The rest decide what the project has and where it run
 | `docs` | `markdown` | `markdown` (the README), `zensical` (also a documentation site in `docs/`, published to GitHub Pages) |
 | `with_frontend` | `true` | include the visor |
 | `ui` | `tailwind` | `tailwind` (Tailwind CSS 4), `css` (one plain stylesheet); asked only with a visor |
+| `visor` | `page` | `page` (one page: the example in a single component), `app` (several screens: React Router, query hooks typed from the API schema, one cache policy); asked only with a visor |
 | `interface_language` | `en` | the visor's language as a BCP 47 tag (`es`, `pt-BR`): `<html lang>` and how dates are formatted (`en` as `18 Nov 2026`); the strings to translate are in `frontend/src/text.ts`; asked only with a visor |
 | `with_database` | `true` | include PostgreSQL |
 | `postgres_port` | `5434` | host port of the local PostgreSQL (asked only with a database) |
@@ -49,6 +50,7 @@ section below.
 | [`email: smtp`](#what-email-smtp-adds) | `mail.py`, and password reset with `auth: sessions` | "Forgot your password?", with `auth: sessions` | Mailpit next to the local PostgreSQL | Yes |
 | [`jobs: postgres`](#what-jobs-postgres-adds) | `jobs/`: a queue, periodic tasks, a worker command and a tick route | | The workflow `jobs-tick.yml`, except on Railway | Yes |
 | [`agent: pydantic_ai`](#what-agent-pydantic_ai-adds) | `agent/`: one agent behind `POST /api/agent` | | Three more skills for coding agents | No |
+| [`visor: app`](#what-visor-app-adds) | Two more routes in the example: add a message, read one | Screens with their own addresses, query hooks typed from the API schema and one cache policy | | No. Without one, the example keeps its messages in memory |
 | [`docs: zensical`](#what-docs-zensical-adds) | | | `docs/`, `zensical.toml`, `make docs`, a publishing workflow, and a shorter README | No |
 
 `<package>` in the paths below is your project's Python package, such as `bus_stops`. `<PREFIX>`
@@ -203,6 +205,47 @@ MkDocs (now in maintenance mode), and the one FastAPI's own documentation uses.
 `markdown` stays the default: a README is enough for most projects, and
 `copier update --defaults --data docs=zensical` adds the site later.
 
+## What `visor: app` adds
+
+A starting point for an application: several screens, forms, and data that more than one screen
+shows. `page`, the default, is one page: the example lives in a single component, `App.tsx`,
+which fetches in a `useEffect`, and the visor has no library beyond React. `app` adds:
+
+- **Screens with their own addresses.** `App.tsx` is the frame around every screen and the table
+  of screens, one `<Route>` per address ([React Router](https://reactrouter.com)). An address
+  with no screen gets `NotFound.tsx`. Vercel already serves `index.html` for every address, so a
+  link to a screen works in production too.
+- **Query hooks typed from the API schema.** `$api.useQuery('get', '/api/messages')` reads and
+  `$api.useMutation('post', '/api/messages')` changes
+  ([TanStack Query](https://tanstack.com/query) through `openapi-react-query`, over the same
+  `openapi-fetch` client). Nobody writes a hook for a route, and a wrong path, parameter or field
+  fails `make check`.
+- **One cache policy**, in `src/api/queryClient.ts`. Every successful change refreshes what is on
+  screen, so a form calls `mutate(…, { onSuccess })` only to clear or close itself. A request that
+  got a 4xx is not retried; anything else gets one more try. Signing out empties the cache.
+- **The HTTP status of a failed request.** The query hooks pass on the body of the API's answer
+  and drop its status. A middleware of the client copies the status into the body:
+  `statusOf(error)` reads it, and `problem(error, { 409: text.nameTaken })` returns what the
+  screen says (`src/api/errors.ts`).
+- **The example as two screens.** A list of messages with a form that adds one, and one message
+  at `/messages/:id`. For them the example API gains `POST /api/messages` and
+  `GET /api/messages/{message_id}`; without a database it keeps the messages in memory.
+- **Tests.** Playwright covers the list, the form, the refresh after a change, a refused message
+  (422), a missing one (404), an unknown address and, with `auth=sessions`, the empty cache after
+  signing out. Vitest covers `errors.ts`, and pytest the two new routes.
+
+With sign-in, the frame shows who is signed in and the sign-out. It reads them with
+`useSignedIn()`, as any screen can.
+
+`copier update --defaults --data visor=app` switches a project that still has the example screen
+with no conflicts. A project that has replaced the example gets conflicts in the files it
+changed, so there it is easier to add the libraries by hand, with a freshly generated `app`
+project as the reference.
+
+Not included: a form library, a component kit and a dialog. With `ui=tailwind`, a native
+`<dialog>` needs the class `m-auto`, because Tailwind's reset removes the margin that centres it;
+the project's `AGENTS.md` says so.
+
 ## The visor's language (`interface_language`)
 
 Two things make up the visor's language, and they live in two places.
@@ -280,4 +323,6 @@ One tool to replace:
   18 November 2026), switch the two `npx` commands in `frontend/package.json` (`types`,
   `types:print`) and run `make types`. For this template's schema its output is already the same
   except for the header comment. The same fork aims to replace `openapi-fetch`, so check that too
-  then. `make schema-check` catches any difference in the generated types.
+  then. `make schema-check` catches any difference in the generated types. With `visor=app` the
+  visor also depends on `openapi-react-query` 0.5, from the same family and in the same state;
+  the fork publishes its successor as `openapi-typesafe-react-query`. Move the three together.

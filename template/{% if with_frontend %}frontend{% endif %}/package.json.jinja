@@ -18,14 +18,21 @@
   },
   "dependencies": {
     "@pydantic/logfire-browser": "^0.35.1",
+{%- if visor == 'app' %}
+    "@tanstack/react-query": "^5.108.0",
+{%- endif %}
     "@vercel/analytics": "^2.0.1",
 {%- if auth == 'oidc' %}
     "oidc-client-ts": "^3.5.0",
 {%- endif %}
     "openapi-fetch": "^0.17.0",
+{%- if visor == 'app' %}
+    "openapi-react-query": "^0.5.4",
+{%- endif %}
     "react": "^19.3.1",
     "react-dom": "^19.3.1"{% if auth == 'oidc' %},
-    "react-oidc-context": "^3.3.1"{% endif %}
+    "react-oidc-context": "^3.3.1"{% endif %}{% if visor == 'app' %},
+    "react-router": "^8.5.2"{% endif %}
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0",
@@ -47,6 +54,6 @@
     "vitest": "^5.1.0"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">={{ '22.22.0' if visor == 'app' else '22.12.0' }}"
   }
 }

@@ -176,6 +176,8 @@ jobs:
         run: uv tool install "copier==9.19.1"
       - name: Check that Codex and Claude Code find this repository's instructions and skills
         run: bash template/scripts/check-skills.sh .
+      - name: Check that no two file names differ only in case
+        run: bash template/scripts/check-file-names.sh .
       - name: Check worktree database isolation and upgrades
         run: scripts/check-worktree-databases.sh "$RUNNER_TEMP/worktree-databases"
       - name: Check commit styles and saved answers across updates

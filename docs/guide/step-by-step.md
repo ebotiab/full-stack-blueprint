@@ -134,12 +134,14 @@ this is what success looks like:
 
 ```text
 Summary
+  ok    File names unique ignoring case (0s)
   ok    Python format (ruff format) (1s)
   ok    Python lint (ruff check) (0s)
+  ok    Workflows (zizmor) (1s)
   ok    Python types (pyright) (2s)
   …
   ok    Visor browser tests (Playwright) (5s)
-All 12 steps passed.
+All 15 steps passed.
 ```
 
 Then save what `make setup` generated (lockfiles, API schema and types):

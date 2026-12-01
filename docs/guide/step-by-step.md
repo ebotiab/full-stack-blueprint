@@ -1,14 +1,21 @@
 # Create your project, step by step
 
-From an empty computer to a project that runs on your machine, lives in its own GitHub repository
-and passes all its checks. The first time takes about half an hour, mostly installing tools. You
-need no cloud account until you deploy.
+From an empty computer to a project that runs on it, lives in its own GitHub repository and
+passes all its checks.
 
-```mermaid
-flowchart LR
-    tools["1 · Tools"] --> answers["2 · Answers"] --> generate["3 · Generate"]
-    generate --> git["4 · GitHub"] --> check["5 · Check"] --> run["6 · Run"]
-```
+The first time takes about half an hour, mostly installing tools. You need no cloud account
+until you deploy.
+
+<div class="flow" markdown>
+
+1. **Install** the tools.
+2. **Decide** your answers.
+3. **Generate** the project.
+4. **Put it** on GitHub.
+5. **Check** everything.
+6. **Run** it.
+
+</div>
 
 ## 1. Install the tools (once per computer)
 
@@ -28,8 +35,7 @@ flowchart LR
     Desktop's WSL 2 integration and run every command of this guide inside Ubuntu: the `Makefile`
     and the scripts need bash.
 
-To see that everything is in place, each of these should print a version or a status, not an
-error:
+Check that everything is in place. Each of these prints a version or a status, not an error:
 
 ```bash
 git --version
@@ -39,12 +45,12 @@ node --version
 docker info
 ```
 
-Not sure what one of these tools is for? [Why these tools](../concepts/why-these-tools.md)
-explains each in a paragraph.
+Not sure what a tool is for? [Why these tools](../concepts/why-these-tools.md) explains each one
+in a paragraph.
 
 ## 2. Decide your answers
 
-The template asks a few questions, and every one has a default
+The template asks about twenty questions. Every one has a default, and most defaults are fine
 ([see them all](../reference/options.md)). These are worth a thought:
 
 | Question | Example | What it decides |
@@ -54,6 +60,7 @@ The template asks a few questions, and every one has a default
 | `with_frontend`, `with_database` | `true` | Keep both unless you want an API without a visor or without PostgreSQL. |
 | `auth`, `email`, `jobs` | `none` | Sign-in (`sessions`: your own accounts; `oidc`: an identity provider), outgoing email (`smtp`) and background jobs (`postgres`). |
 | `api_deploy` | `render` | Where the API runs in production. |
+| `interface_language` | `es` | The visor's language: the language of the page and how dates are written. Its texts stay in one file for you to translate. |
 | `logfire_region` | `eu` | The region of your Logfire account, `eu` or `us`. An account stays in the region where it signed up, so answer with the one you have. |
 
 !!! tip "Not sure which answers fit your project?"
@@ -62,7 +69,7 @@ The template asks a few questions, and every one has a default
     (internal tool, SaaS, API for scripts…), a decision tree and, for each option, when it pays
     off and when to skip it.
 
-You can change an answer later: see [Update a project](update.md).
+No answer is final. [Update a project](update.md#change-an-answer) shows how to change one later.
 
 ## 3. Generate the project
 
@@ -74,7 +81,7 @@ From the folder where you keep your projects:
     copier copy gh:ebotiab/full-stack-blueprint bus-stops
     ```
 
-    Copier asks each question with its default: press Enter to keep it.
+    Copier asks each question and shows its default. Press Enter to keep it.
 
 === "Without questions (what agents do)"
 
@@ -95,15 +102,22 @@ From the folder where you keep your projects:
 
     Nothing runs while the project is generated, so Copier's `--trust` flag is never needed.
 
+The project is now a folder, `bus-stops/`. [What's inside](../reference/whats-inside.md) is the
+map of it.
+
 ## 4. Put it in git and on GitHub
 
 !!! tip "The email your commits publish"
 
-    Every commit carries its author's email address, and a push to a public repository publishes
-    it for good. To keep a personal address out of it, use GitHub's noreply address (Settings →
-    Emails: `<id>+<user>@users.noreply.github.com`) for this project, before the first commit:
-    `git config user.email <address>` right after `git init`. An agent that follows the
-    template's skills asks you which address to publish before its first push.
+    Every commit carries its author's email address. A push to a public repository publishes
+    it for good.
+
+    To keep a personal address out, use GitHub's noreply address (Settings → Emails:
+    `<id>+<user>@users.noreply.github.com`). Set it for this project right after `git init`,
+    before the first commit: `git config user.email <address>`.
+
+    An agent that follows the project's skills asks you which address to publish before its
+    first push.
 
 === "With the GitHub CLI"
 
@@ -137,22 +151,34 @@ make setup    # dependencies, PostgreSQL, migrations, API schema and types
 make check    # everything the CI runs: format, lint, types, tests, build, browser tests
 ```
 
-Each command ends with a summary, one line per step. The first `make check` takes a few minutes;
-this is what success looks like:
+Each command ends with a summary, one line per step. The first `make check` takes a few
+minutes. This is what success looks like:
 
 ```text
 Summary
   ok    File names unique ignoring case (0s)
-  ok    Python format (ruff format) (1s)
+  ok    Python format (ruff format) (0s)
   ok    Python lint (ruff check) (0s)
-  ok    Workflows (zizmor) (1s)
+  ok    Workflows (zizmor) (2s)
   ok    Python types (pyright) (2s)
-  …
+  ok    OpenAPI schema up to date (backend/openapi.json) (2s)
+  ok    Python tests (pytest + PostgreSQL) (4s)
+  ok    Agent instructions and skills (AGENTS.md, .agents/skills) (0s)
+  ok    Visor format (oxfmt) (1s)
+  ok    Visor lint (oxlint) (2s)
+  ok    Visor types (tsc) (1s)
+  ok    API types up to date (frontend/src/api/schema.d.ts) (2s)
+  ok    Visor unit tests (Vitest) (3s)
+  ok    Visor build (vite build) (1s)
   ok    Visor browser tests (Playwright) (5s)
 All 15 steps passed.
 ```
 
-Then save what `make setup` generated (lockfiles, API schema and types):
+[What `make check` runs](../concepts/contracts.md#what-make-check-runs) says what each step
+catches. If a line says `FAIL`, [If something fails](troubleshooting.md#checking) says what to
+do.
+
+Then save what `make setup` generated: the lockfiles, the API's schema and the visor's types.
 
 ```bash
 git add -A && git commit -m "🔧 Lock dependencies and generate API types" && git push
@@ -166,14 +192,31 @@ make dev
 
 | What | Where |
 | --- | --- |
-| The visor | <http://127.0.0.1:5173> |
-| The API | <http://127.0.0.1:8000/api> (try <http://127.0.0.1:8000/api/healthz>) |
-| Interactive API docs | <http://127.0.0.1:8000/docs> |
+| The visor | <http://localhost:5173> |
+| The API | <http://localhost:8000/api>, for example <http://localhost:8000/api/healthz> |
+| The API's interactive docs | <http://localhost:8000/docs> |
+
+The visor shows one message, read from PostgreSQL through the API:
+
+<figure markdown>
+  ![The visor of a new project: the project's name and one message from the database](../assets/visor-light.png#only-light){ .screenshot width="640" }
+  ![The visor of a new project: the project's name and one message from the database](../assets/visor-dark.png#only-dark){ .screenshot width="640" }
+  <figcaption>The visor, at <code>localhost:5173</code>. Here the project is called My Project.</figcaption>
+</figure>
+
+The API documents itself. Every route you add appears here, and you can try it from the page:
+
+<figure markdown>
+  ![The API's interactive documentation, with the routes /api/healthz and /api/messages](../assets/api-docs.png){ .screenshot width="640" }
+  <figcaption>The API's docs, at <code>localhost:8000/docs</code>.</figcaption>
+</figure>
 
 ++ctrl+c++ stops everything.
 
 ## Next
 
-You have a working project. Now [work with a coding agent](work-with-an-agent.md) to build what
-you have in mind and, when you are ready, [deploy](deploy.md). If a step failed,
-[If something fails](troubleshooting.md) lists the usual causes.
+You have a working project.
+
+- [Work with a coding agent](work-with-an-agent.md) to build what you have in mind.
+- [Deploy](deploy.md), when you are ready.
+- [If something fails](troubleshooting.md), when a step did not end well.

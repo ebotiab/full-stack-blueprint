@@ -41,7 +41,7 @@ answers and is only changed by `copier update` (see "Template updates").
 {%- elif auth == 'oidc' %}
   - `src/RequireSignIn.tsx`: sign-in at the OIDC provider (code flow with PKCE, `oidc-client-ts`), then `App`; an `openapi-fetch` middleware adds the access token to every `/api` request. Settings `VITE_OIDC_*` (`frontend/.env.example`).
 {%- endif %}
-  - `src/**/*.test.ts`: unit tests (Vitest). `e2e/`: browser tests (Playwright); they answer `/api` themselves with `page.route`.
+  - `src/**/*.test.ts`: unit tests (Vitest). `e2e/`: browser tests (Playwright). Every spec imports `test`, `expect` and `mockApi` from `./api.ts`, with the extension (`tsc -b` rejects `./api`). `mockApi(page, { 'GET /api/things': { json: [...] } })` answers `/api` itself, one line per route, and `api.sent('POST /api/things')` returns what the visor sent. Answering a request yourself with `page.route`, match on the URL's path (`(url) => url.pathname.startsWith('/api/')`): a `**/api/**` glob also catches Vite's `/src/api/…` modules, the page never loads, and that `test` fails saying so.
 {%- endif %}
 {%- if docs == 'zensical' %}
 - `docs/`: the documentation site for the people who use the project, in Markdown, built by Zensical. `zensical.toml`: its title, menu (`nav`) and theme. `.github/workflows/docs.yml` publishes it to GitHub Pages from `main`.

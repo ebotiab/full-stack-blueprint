@@ -53,7 +53,8 @@ Work outward from the database to the visor, so each layer is typed by the one b
 {%- if with_frontend %}
 {{ n + 3 }}. **Visor.** Call it with `api.GET('/api/…')` / `api.POST(…)` from `frontend/src/api/client.ts`; the types
    come from `schema.d.ts`, so a wrong path or field fails `make check`. Add or update a Playwright
-   test in `frontend/e2e/` that mocks the route with `page.route`.
+   test in `frontend/e2e/` that answers the route with `mockApi` from `e2e/api.ts` (imported as
+   `./api.ts`), one line: `'GET /api/things': { json: [...] }`.
 {{ n + 4 }}. **Check and ship.** `make check`, then follow the `ship-a-change` skill.
 {%- else %}
 {{ n + 3 }}. **Check and ship.** `make check`, then follow the `ship-a-change` skill.

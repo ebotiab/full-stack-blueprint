@@ -14,10 +14,14 @@ import pytest
 from asgi_lifespan import LifespanManager
 {%- endif %}
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from fastapi import FastAPI
 from jwt.algorithms import OKPAlgorithm
 
 from {{ package_name }}.api.main import create_app
-from {{ package_name }}.auth.deps import get_verifier
+from {{ package_name }}.auth.deps import (
+    CurrentUser,
+    get_verifier,
+)
 from {{ package_name }}.auth.verify import (
     InvalidToken,
     ProviderUnavailable,
@@ -178,9 +182,14 @@ async def test_an_unreachable_provider_is_not_an_invalid_token(
 
 
 @pytest.fixture
-async def http(verifier: Verifier{% if with_database %}, app_settings: None{% endif %}) -> AsyncIterator[httpx.AsyncClient]:
+def app(verifier: Verifier{% if with_database %}, app_settings: None{% endif %}) -> FastAPI:
     app = create_app()
     app.dependency_overrides[get_verifier] = lambda: verifier
+    return app
+
+
+@pytest.fixture
+async def http(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
     transport = httpx.ASGITransport(app=app)
 {%- if with_database %}
     async with (
@@ -250,9 +259,16 @@ async def test_a_user_row_is_kept_per_issuer_and_subject(
 {%- endif %}
 
 
-async def test_messages_need_a_valid_token(http: httpx.AsyncClient) -> None:
-    assert (await http.get("/api/messages")).status_code == 401
-    assert (await http.get("/api/messages", headers=bearer(token()))).status_code == 200
+async def test_a_route_that_takes_the_user_needs_a_valid_token(
+    app: FastAPI, http: httpx.AsyncClient
+) -> None:
+    @app.get("/api/test/mine")
+    async def mine(user: CurrentUser) -> dict[str, str]:
+        return {"subject": user.subject}
+
+    assert (await http.get("/api/test/mine")).status_code == 401
+    response = await http.get("/api/test/mine", headers=bearer(token()))
+    assert response.json() == {"subject": "user-1"}
 
 
 def test_openapi_describes_the_bearer_scheme() -> None:

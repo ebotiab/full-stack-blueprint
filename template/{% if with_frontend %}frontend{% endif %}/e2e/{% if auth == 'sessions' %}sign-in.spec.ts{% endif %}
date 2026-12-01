@@ -5,9 +5,6 @@ import { expect, mockApi, test, user } from './api.ts'
 // The test answers /api itself: it checks the form and what it shows. The sign-in rules
 // (passwords, cookies, attempts) are pytest's job, in backend/tests/test_auth.py.
 const signedOut = { 'GET /api/auth/me': { status: 401, json: { detail: 'Not signed in.' } } }
-const messages = {
-  'GET /api/messages': { json: [{ id: 1, text: 'Hello', created_at: '2026-11-18T10:05:00Z' }] },
-}
 
 async function fillAndSubmit(page: Page) {
   await page.getByLabel('Email').fill(user.email)
@@ -15,16 +12,11 @@ async function fillAndSubmit(page: Page) {
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
-test('signs in and shows the messages', async ({ page }) => {
-  const api = await mockApi(page, {
-    ...signedOut,
-    ...messages,
-    'POST /api/auth/login': { json: user },
-  })
+test('signs in', async ({ page }) => {
+  const api = await mockApi(page, { ...signedOut, 'POST /api/auth/login': { json: user } })
   await page.goto('/')
   await fillAndSubmit(page)
   await expect(page.getByText(`Signed in as ${user.email}`)).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Messages' })).toBeVisible()
   expect(api.sent('POST /api/auth/login')).toEqual([
     { email: user.email, password: 'correct horse battery staple' },
   ])
@@ -41,7 +33,7 @@ test('says so when the password is wrong', async ({ page }) => {
 })
 
 test('signs out', async ({ page }) => {
-  await mockApi(page, { ...messages, 'POST /api/auth/logout': { status: 204 } })
+  await mockApi(page, { 'POST /api/auth/logout': { status: 204 } })
   await page.goto('/')
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('form', { name: 'Sign in' })).toBeVisible()

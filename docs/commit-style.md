@@ -1,9 +1,39 @@
 # Commit style: decision and evidence
 
-Decision reviewed on 2026-11-26: default generated projects to `commit_style=gitmoji`, with an
-explicit `plain` alternative. The expected benefit is modest: easier visual scanning of changes
-and a persistent, bounded instruction for coding agents. It is reasonable for this template,
-not a universal recommendation or a claim that popular projects prove improved productivity.
+A generated project writes its commit subjects in one of two styles. You choose when you
+generate it, and you can change your mind later.
+
+| | `gitmoji` (default) | `plain` |
+| --- | --- | --- |
+| **A commit subject** | `🐛 Reject expired sessions` | `Fix expired session handling` |
+| **The format** | One emoji, one space, an English summary | The English summary alone |
+| **It applies to** | Commit subjects, pull request titles and squash subjects | The same |
+| **Choose it when** | You want a visual cue while you scan an agent's work | You prefer no emojis, for accessibility or for tools that handle Unicode poorly |
+| **To get it** | Nothing: it is the default | `--data commit_style=plain` |
+
+With `gitmoji`, the project's `AGENTS.md` gives agents a list of eight emojis and no more:
+
+| Emoji | For |
+| --- | --- |
+| ✨ | A feature, including the initial project |
+| 🐛 | A bug fix |
+| 📝 | Documentation only |
+| ♻️ | Refactoring without behavior changes |
+| ✅ | Tests only |
+| 👷 | CI and build workflows |
+| ⬆️ | Dependency upgrades |
+| 🔧 | Configuration and other maintenance |
+
+The summary must make sense without the emoji. Neither style automates versions or changelogs.
+
+The rest of this page records why the default is `gitmoji`, and what was checked.
+
+## The decision
+
+Reviewed on 2026-11-26: generated projects default to `commit_style=gitmoji`, with an explicit
+`plain` alternative. The expected benefit is modest: changes are easier to scan, and agents get
+a small, lasting instruction. It is a reasonable choice for this template. It is not a universal
+recommendation, and it does not claim that popular projects prove better productivity.
 
 ## Primary sources
 
@@ -73,16 +103,25 @@ change; `ship-a-change` passes that final title via `--subject` for both immedia
 squash merges, then checks the merged subject. Bot commits and historical commits are not rewritten.
 No hooks, commit-message linter, Gitmoji CLI or new project dependency is introduced.
 
-## Generation and migration
+## Choosing and changing the style
+
+When you generate a project:
 
 ```bash
 copier copy --defaults --data commit_style=plain gh:ebotiab/full-stack-blueprint my-project
-# In a generated project with a clean worktree:
+```
+
+In a project that exists, with a clean worktree:
+
+```bash
 copier update --defaults --data commit_style=plain
 ```
 
-Use `--data commit_style=gitmoji` to switch back. Copier persists the answer in
-`.copier-answers.yml`; commit it with the rendered instructions so subsequent default updates
-retain the choice. Projects without the answer take the new `gitmoji` default. To retain their
-previous plain style, supply `--data commit_style=plain` on the first update. Project-specific
-instruction edits may conflict and need review. No operation rewrites past commits.
+Use `--data commit_style=gitmoji` to switch back. Copier saves the answer in
+`.copier-answers.yml`. Commit that file with the rendered instructions, and later updates keep
+your choice.
+
+A project generated before the option existed has no saved answer, so its first update takes
+`gitmoji`. To keep its plain messages, pass `--data commit_style=plain` on that update. If you
+edited the project's instructions yourself, the update may leave a conflict to review. Nothing
+rewrites past commits.

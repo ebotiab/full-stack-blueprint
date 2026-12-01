@@ -6,37 +6,55 @@ rules in full.
 
 ## Layout
 
-The template lives in `template/` (Copier's `_subdirectory`). Files ending in `.jinja` are
-rendered with the answers, and names like `{% if with_frontend %}frontend{% endif %}` make whole
-files or folders conditional. `copier.yml` has the questions.
+| Where | What it holds |
+| --- | --- |
+| `copier.yml` | The questions. Every one has a default, so generating never needs a prompt. |
+| `template/` | The generated project. Files ending in `.jinja` are rendered with the answers. A name such as `{% if with_frontend %}frontend{% endif %}` makes a file or a folder conditional. |
+| `includes/readme/` | The sections of a project's documentation, shared by its README and its documentation site. |
+| `scripts/` | The checks below. |
+| `docs/`, `zensical.toml` | This site. |
 
 ## Checks
 
-Each script generates projects from the working tree and runs their own checks:
+A change to the template is checked by generating projects from it. Each script generates from
+the working tree, uncommitted changes included:
 
-```bash
-scripts/check-combination.sh /tmp/fsb-a                 # defaults: make setup + make check
-scripts/check-combination.sh /tmp/fsb-b --data api_deploy=railway --data type_checker=ty
-scripts/check-update.sh /tmp/fsb-update                 # copier update applies cleanly
-python3 scripts/check-commit-style.py                   # both styles, saved answers, legacy updates
-scripts/check-name-lengths.sh /tmp/fsb-lengths          # ruff for every name length
-scripts/check-github-setup.sh /tmp/fsb-github           # make github-setup against a fake gh
-scripts/check-worktree-databases.sh /tmp/fsb-worktrees  # worktree database names and .env, with a fake docker
-CLOUD_SESSION=1 scripts/check-combination.sh /tmp/fsb-c # a cloud session's path: CI or a throwaway container
-```
+| Script | What it checks | Run it when you change |
+| --- | --- | --- |
+| `scripts/check-combination.sh <dir> [--data …]` | Generates a project and runs its own `make setup` and `make check`. | Anything in `template/`. At least the defaults, plus the combinations you touch. |
+| `scripts/check-update.sh <dir>` | `copier update` applies a template change cleanly, next to what a project added. | The layout of files, or the places that belong to a project. |
+| `scripts/check-name-lengths.sh <dir>` | ruff passes for every package-name length, 1 to 58. | A Python line that contains an answer. |
+| `python3 scripts/check-commit-style.py` | Both commit styles, saved answers, and updates from before the option. | Commit guidance, or the `commit_style` question. |
+| `scripts/check-github-setup.sh <dir>` | `make github-setup` against a fake `gh`, and the issue form against the `write-an-issue` skill. | Either of those, or `github-setup.sh`. |
+| `scripts/check-worktree-databases.sh <dir>` | The database names of git worktrees and the `.env` that `db-up.sh` manages, against a fake `docker`. | `db-up.sh`, `db-name.sh` or the Makefile's database variables. |
+| `CLOUD_SESSION=1 scripts/check-combination.sh <dir>` | The path of a cloud session: no Docker, the machine's own PostgreSQL and Chrome. | `cloud-setup.sh`, or the branches of `db-up.sh` and `doctor.sh` without Docker. |
 
-The CI (`.github/workflows/ci.yml`) runs five combinations that cover every value of every
-option, plus the name-length and update checks, on every pull request and every Monday: a new
-release of a dependency can break new projects without any commit here. One more job makes a
-runner look like a cloud coding session (Docker stopped, an older npm, the machine's own
-PostgreSQL and Chrome) and runs the generated `scripts/cloud-setup.sh` and `make check` there.
-`CLOUD_SESSION=1` does the same by hand; it changes the machine it runs on (PostgreSQL's port,
-the global npm), so keep it to a throwaway Linux container.
+`<dir>` is a folder that does not exist yet, such as `/tmp/fsb-a`. The first three take a few
+minutes each: run them once, at the end, in the background.
+
+!!! warning "`CLOUD_SESSION=1` changes the machine it runs on"
+
+    It moves PostgreSQL's port and updates the global npm. Keep it to the CI or to a throwaway
+    Linux container.
+
+### What the CI runs
+
+`.github/workflows/ci.yml` runs on every pull request and every Monday. The Monday run matters:
+a new release of a dependency can break new projects without any commit here.
+
+| Job | What it does |
+| --- | --- |
+| Five combinations | Together they cover every value of every option. Each generates a project and runs its `make setup` and `make check`. |
+| Cloud session | Makes a runner look like a cloud coding session (Docker stopped, an older npm), then runs the generated `scripts/cloud-setup.sh` and `make check`. |
+| Every name length | Generates the backend for each package-name length and runs ruff. |
+| Update | `copier update` applies cleanly. It also runs the fast checks: skills, file names, worktree databases, commit styles, the GitHub set-up. |
+| Workflows | zizmor audits this repository's workflows. |
+| Documentation site | `zensical build --strict`. |
 
 ## This site
 
-These pages are the Markdown files in `docs/`, built by [Zensical](https://zensical.org);
-`zensical.toml` has the menu and the theme.
+These pages are the Markdown files in `docs/`, built by [Zensical](https://zensical.org).
+`zensical.toml` has the menu and the theme. A new page needs an entry under `nav` there.
 
 ```bash
 uvx zensical@0.1.4 serve            # live reload on http://localhost:8000
@@ -86,13 +104,16 @@ Mermaid and blockquotes, with none of the site-only syntax above.
 
 ## Releases
 
-A release is an annotated tag (`vX.Y.Z`) on `main`, and pushing it runs two workflows:
+A release is an annotated tag (`vX.Y.Z`) on `main`. `copier update` takes the latest one by
+default. Pushing the tag runs two workflows:
 
-- `.github/workflows/release.yml` publishes the GitHub Release. Its notes open with the tag's
-  message and list the pull requests merged since the previous version.
-- `.github/workflows/update-example.yml` runs `scripts/update-example.sh` on a checkout of the
-  [example project](https://github.com/ebotiab/full-stack-blueprint-example) and opens a pull
-  request there, which merges itself when the example's CI passes.
+| Workflow | What it does |
+| --- | --- |
+| `release.yml` | Publishes the GitHub Release. Its notes open with the tag's message and list the pull requests merged since the previous version. |
+| `update-example.yml` | Runs `scripts/update-example.sh` on a checkout of the [example project](https://github.com/ebotiab/full-stack-blueprint-example) and opens a pull request there. It merges itself when the example's CI passes. |
+
+Write the tag's message for someone who updates a project: one or two sentences on what changes
+for them, any new default the project would take, and the `--data` that keeps the old behavior.
 
 ## Defaults and versions that will change
 

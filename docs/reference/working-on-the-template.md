@@ -115,6 +115,29 @@ default. Pushing the tag runs two workflows:
 Write the tag's message for someone who updates a project: one or two sentences on what changes
 for them, any new default the project would take, and the `--data` that keeps the old behavior.
 
+### When the example's update stops
+
+The example is more than a generated project: it has a public demo of its own (a chat and a
+visitor account), written on top of the files the template generates. Most releases still update
+it with nobody involved. When a release rewrites lines the demo also changed, `copier update`
+leaves conflicts, and choosing between the two versions takes a person. The run of
+`update-example.yml` then fails, its annotation names the files, and the example stays on its
+previous version until someone does this:
+
+1. Clone the example and run `scripts/update-example.sh <the clone> vX.Y.Z` from this
+   repository. It stops at the same conflicts, lists the files and leaves them in the clone.
+2. In each file, keep the template's new lines and put the demo's code back on them.
+3. Regenerate what the script did not reach, in the clone: `(cd backend && uv sync)`,
+   `(cd frontend && npm install)` and `make types`.
+4. Run `make check`, then open a pull request in the example's repository, titled as the
+   workflow titles its own: `⬆️ Update from full-stack-blueprint vX.Y.Z`.
+
+To make the next stop less likely, move what belongs to the demo alone out of the template's
+files while you resolve: into a file the template does not generate, or into one of the
+[places an update never touches](../guide/update.md#what-is-yours-and-what-is-the-templates) (`project.mk` and the lines between the
+markers of `AGENTS.md` and `README.md`). A template file that only imports the demo's code can
+conflict on one line.
+
 ## Defaults and versions that will change
 
 See [Options and defaults](options.md#defaults-and-versions-that-will-change).

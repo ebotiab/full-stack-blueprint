@@ -29,6 +29,37 @@ Copier merges the template's changes with yours. Where both changed the same lin
 conflict markers in the file (`<<<<<<<` and `>>>>>>>`): edit the file to keep what you want, then
 run `make check`.
 
+## What is yours and what is the template's
+
+Three files of a project are written by the template and also the first place where a project
+wants to say something of its own: its make targets, its instructions for coding agents and its
+introduction. Each has a place that belongs to the project alone, so that what you write there
+never meets a conflict:
+
+| Yours | Where | How the template keeps away |
+| --- | --- | --- |
+| Make targets, variables and extra steps of `make check` | `project.mk` | The template creates the file once and never writes it again. The `Makefile` includes it, and `make help` lists its targets. |
+| Instructions for coding agents | In `AGENTS.md`, between the lines `<!-- project:start -->` and `<!-- project:end -->` (the section "This project") | The template never changes the lines between the two markers. The section says that it wins over the rest of the file, so a project can state its own layout or conventions there. |
+| The project's introduction | In `README.md`, between the same two markers, under the title | The same. |
+
+Every file you add is yours too: routes, migrations, tests, screens, skills, pages of the
+documentation.
+
+The rest of those three files stays the template's, and that is what makes updates worth taking:
+the commands, the conventions and the deploy steps of your project improve when the template's
+do. You can still edit the template's text, the `Makefile`, `scripts/`, `.github/` or a skill the
+template shipped; an update then asks you to resolve a conflict whenever it changes the same
+lines, so prefer the three places above. The code in `backend/src/` and `frontend/src/` is
+shared: your project grows from it, and an update merges the template's changes into yours.
+
+!!! note "A project generated before these places existed"
+
+    Its first update adds `project.mk`, the include in the `Makefile` and the two sections. What
+    you had already written in those files stays: Copier merges it, and leaves a conflict only
+    where the template's new lines land next to yours (for example, an introduction written right
+    under the README's title). Afterwards, move your make targets to `project.mk` and your own
+    text between the markers, and later updates leave them alone.
+
 ## Change an answer
 
 Changing an answer is also an update:

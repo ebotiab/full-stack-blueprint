@@ -102,7 +102,8 @@ API route, the migration and the tests behind it. You replace the example with y
 
     [full-stack-blueprint-example](https://github.com/ebotiab/full-stack-blueprint-example) is a
     project generated from this template and updated at every release. Browse its code, its
-    README and its passing CI.
+    README and its passing CI. It also turns on sign-in, the LLM agent and the documentation
+    site, so it shows more than a default project has.
 
 ## How it fits together
 

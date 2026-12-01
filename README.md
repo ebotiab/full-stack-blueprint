@@ -29,7 +29,7 @@ FastAPI · PostgreSQL · React · TypeScript, with tests, CI and deploy config i
 | --- | --- |
 | 🐍 **API** | FastAPI on Python 3.14, plain SQL with asyncpg, SQL migrations and a small CLI |
 | ⚛️ **Visor** *(optional)* | React 19, Vite and TypeScript, with a client typed from the API |
-| 🐘 **Database** *(optional)* | PostgreSQL 18 in Docker on your machine, Neon in production |
+| 🐘 **Database** *(optional)* | PostgreSQL 18 in Docker on your computer, Neon in production |
 | ✅ **Checks** | Format, lint, types, tests against a real database and browser tests, all in one `make check` |
 | 🚀 **Deploy** | Render (default), FastAPI Cloud, Railway or Vercel for the API; Vercel for the visor |
 | 🤖 **Agents** | An `AGENTS.md`, skills and commands that never ask, for Claude Code, Codex, Cursor… |
@@ -86,7 +86,7 @@ flowchart LR
 
 ## Built for development with coding agents
 
-You direct the work and a coding agent writes most of the code. Every choice follows from that:
+You direct, the coding agent works. Every choice follows from that:
 code an agent can read and verify beats abstraction that saves a person typing, and every check
 gives a clear verdict the agent can act on without asking.
 
@@ -114,6 +114,7 @@ A project generated with the defaults, here called `my-app`:
 my-app/
 ├── AGENTS.md              instructions for coding agents (CLAUDE.md points here)
 ├── Makefile               setup · dev · check · fmt · types · migrate …
+├── project.mk             the project's own make targets; updates never touch it
 ├── .agents/skills/        agent skills: change the API, ship a change, write an issue, take
 │                          the next issue, look at production, and links to the skills
 │                          FastAPI, Typer and Logfire ship in their packages
@@ -148,7 +149,8 @@ The [documentation](https://ebotiab.github.io/full-stack-blueprint/) has each of
 | [Work with a coding agent](https://ebotiab.github.io/full-stack-blueprint/guide/work-with-an-agent/) | Your first change, handing work out as issues, what the agent decides and what it asks. |
 | [Deploy](https://ebotiab.github.io/full-stack-blueprint/guide/deploy/) | The one-time accounts and secrets for each target. Nothing in the template creates cloud resources. |
 | [Update a project](https://ebotiab.github.io/full-stack-blueprint/guide/update/) | Taking the template's improvements and changing an answer later. |
-| [If something fails](https://ebotiab.github.io/full-stack-blueprint/guide/troubleshooting/) | The usual symptoms and their fixes. |
+| [Common questions](https://ebotiab.github.io/full-stack-blueprint/guide/faq/) | What it costs, what you need to know, which coding agents work. |
+| [If something fails](https://ebotiab.github.io/full-stack-blueprint/guide/troubleshooting/) | The usual symptoms and their fixes, by stage. |
 | [Choosing your options](https://ebotiab.github.io/full-stack-blueprint/choosing-your-options/) | Recipes by kind of project, a decision tree and when each option pays off. |
 
 ## Options and defaults

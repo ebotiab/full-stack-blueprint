@@ -17,7 +17,7 @@ import asyncpg
 import logfire
 from fastapi import BackgroundTasks, Request
 
-from ..db.pool import Database
+from ..db.pool import Database, fetch_value
 from .schedule import Periodic
 from .tasks import SCHEDULE, TASKS, Task
 
@@ -63,13 +63,14 @@ async def enqueue(
     """
     if task not in TASKS:
         raise ValueError(f"Unknown task {task!r}: add it to TASKS in jobs/tasks.py.")
-    job_id = await conn.fetchval(
+    return await fetch_value(
+        conn,
+        int,
         "INSERT INTO jobs (task, payload, run_at) VALUES ($1, $2, now() + $3::interval) RETURNING id",
         task,
         dict(payload or {}),
         delay,
     )
-    return cast(int, job_id)
 
 
 async def enqueue_scheduled(

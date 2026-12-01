@@ -18,6 +18,30 @@ Work outward from the database to the visor, so each layer is typed by the one b
    under the `/api` prefix): a Pydantic response model, a typed handler{% if with_database %}, SQL with
    `$1` parameters through the `ConnectionDep` connection (never string formatting){% endif %}. Responses
    are `Cache-Control: no-store` by default; set the header in the route only if its data is public.
+{%- if with_database %}
+   A query that always returns a row (`INSERT … RETURNING`, an aggregate) goes through `fetch_one`
+   or `fetch_value` from `db/pool.py`: typed, never None. `conn.fetchrow` is for a row that may
+   not exist, where None is an answer (a 404):
+
+   ```python
+   @router.post("/notes", status_code=201, tags=["notes"])
+   async def create_note(new: NewNote, conn: ConnectionDep) -> Note:
+       row = await fetch_one(
+           conn, "INSERT INTO notes (text) VALUES ($1) RETURNING id, text, created_at", new.text
+       )
+       return Note(**dict(row))
+
+
+   @router.get("/notes/{note_id}", tags=["notes"])
+   async def get_note(note_id: int, conn: ConnectionDep) -> Note:
+       row = await conn.fetchrow("SELECT id, text, created_at FROM notes WHERE id = $1", note_id)
+       if row is None:
+           raise HTTPException(404, "No such note.")
+       return Note(**dict(row))
+   ```
+
+   For one value, `await fetch_value(conn, int, "INSERT … RETURNING id", …)` returns an `int`.
+{%- endif %}
 {%- if auth == 'sessions' %}
    A route for signed-in callers takes `user: CurrentUser` (or `AdminUser`) from `auth/deps.py`;
    a route that changes state is never a GET.

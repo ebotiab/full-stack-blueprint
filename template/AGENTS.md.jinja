@@ -264,6 +264,9 @@ its level, stop and say so on the issue instead of pushing through.
 - **SQL, no ORM.** Queries are plain SQL run with asyncpg, with `$1` parameters (never string
   formatting: ruff's `S608` rejects it), next to the code that uses them; rows become Pydantic models right there. Write the
   SQL yourself and do not add an ORM or a query builder: explicit SQL is easier to review and test.
+  A query that always returns a row (`INSERT … RETURNING`, an aggregate) uses `fetch_one` or
+  `fetch_value` from `db/pool.py`, typed and never None; `conn.fetchrow` and `conn.fetchval` are
+  for a row that may not exist (None becomes a 404).
 - **Migrations.** A schema change is a new file `backend/src/{{ package_name }}/db/migrations/NNNN_short_name.sql`
   (next number). Never edit an applied migration: the runner stores checksums and refuses changed files.
   The runner is idempotent and takes a PostgreSQL advisory lock, so concurrent starts are safe.

@@ -53,7 +53,8 @@ app and the API share an origin, as they do here on every target:
 - **Routes** take `user: CurrentUser` or `AdminUser` (the example `/api/messages` does);
   `tests/test_auth.py` checks every rule above against the real PostgreSQL.
 - **Visor**: a sign-in form until `/api/auth/me` answers with a user, and a sign-out button; the
-  visor never handles a token. Playwright tests cover the form.
+  visor never handles a token. Any component reads the user and the sign-out with
+  `useSignedIn()`. Playwright tests cover the form.
 
 `none` stays the default: a project without accounts carries no security code, and
 `copier update --defaults --data auth=sessions` adds it later.
@@ -77,8 +78,9 @@ Kinde, Pocket ID, Supabase and Neon Auth (and Clerk, through `azp`):
   one, `CurrentUser` comes from the claims alone. It works with or without the database.
 - **Visor**: sign-in at the provider with the code flow and PKCE (`oidc-client-ts`,
   `react-oidc-context`) and an `openapi-fetch` middleware that sends the access token; the example
-  `/api/messages` requires it. The tokens live in `sessionStorage`, readable by any script on the
-  page, which is why `sessions` is the first choice for apps with personal data.
+  `/api/messages` requires it. Any component reads the user (the provider's profile) and the
+  sign-out with `useSignedIn()`. The tokens live in `sessionStorage`, readable by any script on
+  the page, which is why `sessions` is the first choice for apps with personal data.
 - **Tests** run offline: a test key signs the tokens and a fake provider serves its keys; Playwright
   answers the provider's requests itself.
 

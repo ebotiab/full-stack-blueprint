@@ -59,4 +59,22 @@ test('does not show the next user what the previous one loaded', async ({ page }
   await expect(page.getByRole('alert')).toHaveText(text.unavailable)
   await expect(page.getByText(first.text)).toBeHidden()
 })
+
+// A 401 to any query or change means the session expired or was ended elsewhere: the visor goes
+// back to the form by itself (src/api/queryClient.ts), whatever the screen.
+test('goes back to the form when the session ends', async ({ page }) => {
+  const loaded = { id: 1, text: 'Loaded while signed in', created_at: '2026-11-18T10:05:00Z' }
+  let ended = false
+  await mockApi(page, {
+    'GET /api/messages': () => (ended ? signedOut['GET /api/auth/me'] : { json: [loaded] }),
+  })
+  await page.goto('/')
+  await expect(page.getByText(loaded.text)).toBeVisible()
+  ended = true
+  // Back on the tab, the screen asks again: TanStack Query refetches when the window gets focus.
+  await page.evaluate('window.dispatchEvent(new Event("visibilitychange"))')
+  await expect(page.getByRole('form', { name: text.signIn })).toBeVisible()
+  await expect(page.getByRole('alert')).toBeHidden()
+  await expect(page.getByText(loaded.text)).toBeHidden()
+})
 {%- endif %}

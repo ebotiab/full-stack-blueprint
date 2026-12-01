@@ -10,7 +10,7 @@ import { AuthProvider, useAuth } from 'react-oidc-context'
 
 import { api } from './api/client'
 {%- if visor == 'app' %}
-import { queryClient } from './api/queryClient'
+import { onUnauthorized, queryClient } from './api/queryClient'
 {%- endif %}
 import { SignedInContext{% if visor != 'app' %}, useSignedIn{% endif %} } from './signedIn'
 import { text } from './text'
@@ -43,6 +43,16 @@ api.use({
     return request
   },
 })
+{%- if visor == 'app' %}
+
+// The API answered 401 to a screen's request (src/api/queryClient.ts): the token expired before the
+// provider renewed it, or it is not one the API takes, so asking again with it changes nothing.
+// Forget it and what the API answered: the gate below shows the sign-in button again.
+onUnauthorized(() => {
+  queryClient.clear()
+  void userManager?.removeUser()
+})
+{%- endif %}
 
 // After the provider sends the browser back, drop `?code=…&state=…` from the address bar.
 function removeAuthParams() {

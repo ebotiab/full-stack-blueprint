@@ -64,8 +64,7 @@ setup: ## Install dependencies{% if with_database %}, start PostgreSQL, migrate{
 		"Playwright browser (Chromium)::cd frontend && if [ -n \"$${E2E_CHROME_PATH:-}\" ]; then echo \"Using the Chrome at $${E2E_CHROME_PATH:-}\"; else npx playwright install chromium; fi" \
 {%- endif %}
 {%- if with_database %}
-		"PostgreSQL{% if email == 'smtp' %} and Mailpit{% endif %}::$(MAKE) db-up" \
-		"Migrations::cd backend && uv run {{ project_slug }} migrate" \
+		"PostgreSQL{% if email == 'smtp' %}, Mailpit{% endif %} and migrations::$(MAKE) migrate" \
 {%- endif %}
 		"API schema{% if with_frontend %} and types{% endif %}::$(MAKE) types"
 

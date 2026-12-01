@@ -102,7 +102,7 @@ and the queue issue of [Handing work to agents]({{ agents_link | default('#handi
 
 **Sign-in provider.** Create an application for the API at your OIDC provider (in an EU region if it
 offers one) and configure the issuer and audience on the API's platform as described in [Sign-in]({{ sign_in_link | default('#sign-in') }}).
-{%- if with_frontend %} Create a single-page application for the visor too: register `http://127.0.0.1:5173`, the production URL and,
+{%- if with_frontend %} Create a single-page application for the visor too: register `http://localhost:5173` (the visor under `make dev`), the production URL and,
 if the provider allows patterns, the preview URLs as redirect and logout URLs, and set `VITE_OIDC_AUTHORITY`,
 `VITE_OIDC_CLIENT_ID` (and `VITE_OIDC_AUDIENCE` if the provider needs it) in Vercel.{% endif %}
 {%- endif %}

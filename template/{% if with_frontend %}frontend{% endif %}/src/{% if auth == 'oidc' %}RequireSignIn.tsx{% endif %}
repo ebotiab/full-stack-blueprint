@@ -1,6 +1,7 @@
 // The visor's sign-in through the OIDC provider: authorization code flow with PKCE (oidc-client-ts,
 // react-oidc-context). Until someone is signed in it shows a button that goes to the provider;
-// afterwards every /api request carries the provider's access token (`Authorization: Bearer`).
+// afterwards every /api request carries the provider's access token (`Authorization: Bearer`),
+// and useSignedIn() (src/signedIn.ts) gives any component below it the user and signOut.
 // Settings: VITE_OIDC_AUTHORITY, VITE_OIDC_CLIENT_ID and, for some providers, VITE_OIDC_AUDIENCE
 // (frontend/.env.example).
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
@@ -8,6 +9,7 @@ import type { ReactNode } from 'react'
 import { AuthProvider, useAuth } from 'react-oidc-context'
 
 import { api } from './api/client'
+import { SignedInContext, useSignedIn } from './signedIn'
 import { text } from './text'
 
 const authority = import.meta.env.VITE_OIDC_AUTHORITY as string | undefined
@@ -70,16 +72,12 @@ function Gate({ children }: { children: ReactNode }) {
   }
 
   if (auth.isAuthenticated && auth.user) {
+    const signedIn = { user: auth.user.profile, signOut }
     return (
-      <>
-        <header>
-          {text.signedInAs(auth.user.profile.email ?? auth.user.profile.sub)}
-          <button type="button" onClick={signOut}>
-            {text.signOut}
-          </button>
-        </header>
+      <SignedInContext value={signedIn}>
+        <Account />
         {children}
-      </>
+      </SignedInContext>
     )
   }
   return (
@@ -93,5 +91,18 @@ function Gate({ children }: { children: ReactNode }) {
         </button>
       )}
     </main>
+  )
+}
+
+// Who is signed in and the way out, above every screen. It reads them as any component can.
+function Account() {
+  const { user, signOut } = useSignedIn()
+  return (
+    <header>
+      {text.signedInAs(user.email ?? user.sub)}
+      <button type="button" onClick={signOut}>
+        {text.signOut}
+      </button>
+    </header>
   )
 }

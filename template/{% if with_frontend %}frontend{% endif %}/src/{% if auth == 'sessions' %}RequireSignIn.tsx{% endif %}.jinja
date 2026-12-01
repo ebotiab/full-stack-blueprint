@@ -1,16 +1,15 @@
 // The visor's sign-in gate. It asks /api/auth/me who is signed in and shows the form until someone
 // is. The session is an HttpOnly cookie that the browser sends with every /api request by itself:
-// no token ever reaches this code, so a script injected into the page cannot steal it.
+// no token ever reaches this code, so a script injected into the page cannot steal it. Below it,
+// useSignedIn() (src/signedIn.ts) gives any component the user and signOut.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 
 import { api } from './api/client'
-import type { components } from './api/schema'
 {%- if email == 'smtp' %}
 import { PasswordReset } from './PasswordReset'
 {%- endif %}
+import { SignedInContext, useSignedIn, type User } from './signedIn'
 import { text } from './text'
-
-type User = components['schemas']['User']
 
 type State =
   | { status: 'loading' }
@@ -51,16 +50,12 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
   }
 
   if (state.status === 'signed-in') {
+    const signedIn = { user: state.user, signOut }
     return (
-      <>
-        <header>
-          {text.signedInAs(state.user.email)}
-          <button type="button" onClick={signOut}>
-            {text.signOut}
-          </button>
-        </header>
+      <SignedInContext value={signedIn}>
+        <Account />
         {children}
-      </>
+      </SignedInContext>
     )
   }
   return (
@@ -88,6 +83,19 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
       )}
 {%- endif %}
     </main>
+  )
+}
+
+// Who is signed in and the way out, above every screen. It reads them as any component can.
+function Account() {
+  const { user, signOut } = useSignedIn()
+  return (
+    <header>
+      {text.signedInAs(user.email)}
+      <button type="button" onClick={signOut}>
+        {text.signOut}
+      </button>
+    </header>
   )
 }
 

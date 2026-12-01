@@ -20,8 +20,9 @@ FastAPI · PostgreSQL · React · TypeScript, with tests, CI and deploy config i
 > [**full-stack-blueprint-example**](https://github.com/ebotiab/full-stack-blueprint-example) is a
 > project generated from this template with every default answer except three, `auth=sessions`,
 > `agent=pydantic_ai` and `docs=zensical`, so that it also shows the optional sign-in, agent and
-> documentation site. It is updated at every release. Browse its
-> code, its README and its passing CI to see exactly what you will get.
+> documentation site. It is updated at every release. On top of that it has a public demo of its
+> own (a chat and a visitor account), which a new project does not get. Browse its code, its
+> README and its passing CI to see what you will start from.
 
 ## At a glance
 

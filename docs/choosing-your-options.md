@@ -1,7 +1,7 @@
 # Choosing your options
 
 The template asks about twenty questions, but **only seven are decisions**. The rest name things
-(project, package, repository) or pick a port, and their defaults are fine.
+(project, package, repository), pick a port or a region, or set a style. Their defaults are fine.
 
 | Decision | Default | Change it when |
 | --- | --- | --- |

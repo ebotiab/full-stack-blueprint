@@ -3,13 +3,14 @@
 Two habits solve most problems:
 
 1. **Run `make doctor`.** It checks the tools and prints the fix under each line that failed.
-2. **Read the summary.** Every `make` command ends with one line per step. The line that says
-   `FAIL` names what broke, and the output above it says why.
+2. **Read the summary.** `make setup`, `make check` and `make test` end with one line per step.
+   The line that says `FAIL` names what broke, and the output above it says why.
 
 !!! tip "Working with an agent?"
 
-    Paste the summary into the conversation. Every command ends with a reliable exit code and
-    one line per step, so the agent can see what broke and fix it.
+    Paste the summary into the conversation. Every command ends with a reliable exit code, and
+    the ones with several steps end with one line per step. The agent can see what broke and
+    fix it.
 
 ## What a failure looks like
 

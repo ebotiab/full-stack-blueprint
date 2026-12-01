@@ -84,7 +84,8 @@ the real database, and `frontend/e2e/home.spec.ts` for the page, in a real brows
 - **`AGENTS.md`**: the layout, the commands and the way of working.
 - **Skills** for the usual tasks: changing the API, shipping a change, writing an issue, taking
   the next approved one, looking at production.
-- **An issue form, labels and a queue** on GitHub, created by `make github-setup`.
+- **An issue form** (`.github/ISSUE_TEMPLATE/task.yml`), and **the labels and the queue** that
+  `make github-setup` creates on GitHub.
 - **Logfire's MCP server**, declared for Claude Code and Codex, so the agent can ask what
   production is doing.
 - **A hook that prepares a cloud session**, where there is no Docker.

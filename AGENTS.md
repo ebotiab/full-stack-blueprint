@@ -33,7 +33,8 @@ Neon or Logfire without the user's explicit go-ahead.
   until `make setup`; the generated `scripts/check-skills.sh` (in `make check`) checks them, and
   that Codex and Claude Code find the same instructions (`AGENTS.md`, `CLAUDE.md`'s `@AGENTS.md`,
   the `.claude/skills` link). The CI's `update` job runs it on this repository too
-  (`bash template/scripts/check-skills.sh .`).
+  (`bash template/scripts/check-skills.sh .`), and the generated `scripts/check-file-names.sh`
+  (two names in one directory that differ only in case).
   `template/.claude/settings.json` is the generated project's own (the hook that prepares a cloud
   session), not this repository's; `template/.mcp.json.jinja` and `template/.codex/` declare
   Logfire's MCP server for Claude Code and Codex.

@@ -58,7 +58,9 @@ my-app/
 **For coding agents**
 :   An `AGENTS.md` with the layout, the commands and the way of working; skills for the usual
     tasks (changing the API, shipping a change, writing an issue, taking the next approved one,
-    looking at production); an issue form, labels and a queue on GitHub (`make github-setup`);
+    looking at production); a `make check` step that rejects file names differing only in case
+    (one file on macOS and Windows, two on Linux); an issue form, labels and a queue on GitHub
+    (`make github-setup`);
     Logfire's MCP server declared for Claude Code and Codex, so the agent can query production;
     and a hook that prepares a cloud session, where there is no Docker.
     [Work with a coding agent](../guide/work-with-an-agent.md) shows them in use.

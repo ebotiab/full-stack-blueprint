@@ -46,7 +46,7 @@ answers and is only changed by `copier update` (see "Template updates").
 {%- if docs == 'zensical' %}
 - `docs/`: the documentation site for the people who use the project, in Markdown, built by Zensical. `zensical.toml`: its title, menu (`nav`) and theme. `.github/workflows/docs.yml` publishes it to GitHub Pages from `main`.
 {%- endif %}
-- `Makefile`: one target per task (below). `scripts/`: what the Makefile runs (`doctor.sh`, `steps.sh`{% if with_database %}, `db-name.sh`{% endif %}, `github-setup.sh`) and `cloud-setup.sh`, which prepares a cloud session; `.claude/settings.json` holds the `SessionStart` hook that runs it, and it does nothing on a laptop.
+- `Makefile`: one target per task (below). `scripts/`: what the Makefile runs (`doctor.sh`, `steps.sh`, `check-skills.sh`, `check-file-names.sh`{% if with_database %}, `db-name.sh`{% endif %}, `github-setup.sh`) and `cloud-setup.sh`, which prepares a cloud session; `.claude/settings.json` holds the `SessionStart` hook that runs it, and it does nothing on a laptop.
 {%- if with_database %}
 - `docker-compose.yml`: the local PostgreSQL 18 on port {{ postgres_port }}{% if email == 'smtp' %} and Mailpit (SMTP on 1025, its page on http://localhost:8025){% endif %}, one Compose project (`{{ project_slug }}`) shared by every checkout of the repository.
 {%- endif %}
@@ -371,6 +371,9 @@ its level, stop and say so on the issue instead of pushing through.
 - **No repeated work.** Read what the task needs, not every file. Run long commands (`make check`,
   Playwright) once at the end, in the background if your tool allows it, and do not spend turns
   saying they are still running.
+- **File names.** Never give two files in one directory names that differ only in case, or in case
+  and extension (`DayLine.tsx` next to `dayline.ts`): macOS and Windows treat them as one name and
+  an import reaches the wrong file. `make check` rejects them (`scripts/check-file-names.sh`).
 - **Generated files.** `backend/openapi.json`{% if with_frontend %}, `frontend/src/api/schema.d.ts`{% endif %} and the lockfiles are generated:
   regenerate them, never edit them by hand.
 - **Dependencies.** uv{% if with_frontend %} and npm{% endif %} only install releases that are at least 7 days old, and Dependabot

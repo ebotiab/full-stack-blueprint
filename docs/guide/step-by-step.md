@@ -97,6 +97,14 @@ From the folder where you keep your projects:
 
 ## 4. Put it in git and on GitHub
 
+!!! tip "The email your commits publish"
+
+    Every commit carries its author's email address, and a push to a public repository publishes
+    it for good. To keep a personal address out of it, use GitHub's noreply address (Settings →
+    Emails: `<id>+<user>@users.noreply.github.com`) for this project, before the first commit:
+    `git config user.email <address>` right after `git init`. An agent that follows the
+    template's skills asks you which address to publish before its first push.
+
 === "With the GitHub CLI"
 
     ```bash

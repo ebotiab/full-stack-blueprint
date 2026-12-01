@@ -43,8 +43,17 @@ the region of their Logfire account when it is not the EU one.
    with a summary; everything must say `ok`.
 6. Commit what setup generated (`backend/uv.lock`, `frontend/package-lock.json`,
    `backend/openapi.json`, `frontend/src/api/schema.d.ts`), using the generated commit style.
-7. If the user wants it on GitHub, create the repository (ask public or private), push, and tell
-   them to protect `main` with the required checks `Backend` and `Frontend` and to allow auto-merge.
+7. If the user wants it on GitHub, create the repository (ask public or private). Before the
+   first push to a public one, make sure the user chose the email address it publishes: every
+   commit carries its author's, and a push makes it public for good. If `git config --local
+   user.email` is empty (nobody chose for this project yet) and `git config user.email` is not the
+   account's noreply address, `gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"'`,
+   ask the user which of the two to publish. Set the answer in the project only (`git config
+   user.email <address>`, never `--global`), and when the commits made so far carry the other
+   one, re-author them before pushing (they are not public yet):
+   `git rebase --root --exec 'git commit --amend --no-edit --reset-author'`.
+   Push, and tell them to protect `main` with the required checks `Backend` and `Frontend` and to
+   allow auto-merge.
    Then `make github-setup` creates the labels and the pinned queue issue that agents work from
    (it only adds what is missing).
 

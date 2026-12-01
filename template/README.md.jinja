@@ -24,10 +24,10 @@ You need [uv](https://docs.astral.sh/uv/){% if with_frontend %}, [Node 26](https
 ```bash
 make doctor   # checks the tools and says how to fix what is missing
 make setup    # installs everything{% if with_database %}, starts PostgreSQL on :{{ postgres_port }}, migrates{% endif %}
-make dev      # API on http://127.0.0.1:8000/api{% if with_frontend %}, visor on http://localhost:5173{% endif %}
+make dev      # API on http://localhost:8000/api{% if with_frontend %}, visor on http://localhost:5173{% endif %}
 ```
 
-The API documentation is at http://127.0.0.1:8000/docs while `make dev` runs. Nothing needs
+The API documentation is at http://localhost:8000/docs while `make dev` runs. Nothing needs
 credentials locally: Logfire sends nothing without a token{% if with_database %}, and the database is the local container{% endif %}.
 {%- if agent == 'pydantic_ai' %} The
 agent (`POST /api/agent`) answers 503 until you put a model key in `backend/.env` (`ANTHROPIC_API_KEY`

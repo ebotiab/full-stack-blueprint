@@ -29,7 +29,7 @@ answers and is only changed by `copier update` (see "Template updates").
 {%- if agent == 'pydantic_ai' %}
   - `src/{{ package_name }}/agent/`: an LLM agent built with Pydantic AI. The agent, its tools and the limits of one run in `assistant.py`; the model from `{{ env_prefix }}AI_MODEL` in `model.py`; `POST /api/agent` in `routes.py`.
 {%- endif %}
-  - `src/{{ package_name }}/observability.py`: Logfire set-up and the deployed commit. `obs.py`: production status from traces.
+  - `src/{{ package_name }}/observability.py`: Logfire set-up and the deployed commit. `obs.py`: production status from traces, and production's address (`PRODUCTION_URL`).
   - `src/{{ package_name }}/cli.py`: the `{{ project_slug }}` command ({% if with_database %}`migrate`, {% endif %}{% if auth == 'sessions' %}`users`, `api-keys`, {% endif %}{% if email == 'smtp' %}`send-test-email`, {% endif %}{% if jobs == 'postgres' %}`jobs run|work|failed|retry`, {% endif %}`openapi`, `obs status`).
   - `openapi.json`: the API contract, generated (`make types`). Committed.
   - `tests/`: pytest{% if with_database %}; the integration tests use a real PostgreSQL database{% endif %}.
@@ -239,9 +239,12 @@ its level, stop and say so on the issue instead of pushing through.
   new commit without errors: ask Logfire (`look-at-production`, its first question). Without the
   MCP server, `cd backend && uv run {{ project_slug }} obs status --commit <merge commit> --wait 15` answers
   the same from a machine with the read token (exit 0: deployed, no errors; 1: errors since the
-  deploy; 2: not deployed in time; 3: no read token). With neither, say that production was not
-  checked. Investigate any error before calling the task done. Do not poll production with `curl`
-  meanwhile.
+  deploy; 2: the commit did not show up in time, and the message says where to look; 3: no read
+  token). With neither, say that production was not checked. Investigate any error before
+  calling the task done. Do not poll production with `curl` meanwhile: one request to
+  `/api/healthz` is right only when Logfire shows nothing from the new commit (a deployment
+  nobody has called yet sends no trace; `look-at-production`, first question), and `obs status`
+  makes it itself.
 - **Tests.** Every new rule or route gets a pytest test; every visible behaviour of the visor a
   Playwright test{% if with_frontend %} (mocking `/api`){% endif %}; plain logic a unit test next to it. Before finishing a
   backend change, `make coverage` lists the lines of the files you touched that no test runs: cover

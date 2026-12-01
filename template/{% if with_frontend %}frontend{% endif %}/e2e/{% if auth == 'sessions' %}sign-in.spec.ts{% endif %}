@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 
+import { text } from '../src/text.ts'
 import { expect, mockApi, test, user } from './api.ts'
 
 // The test answers /api itself: it checks the form and what it shows. The sign-in rules
@@ -7,16 +8,16 @@ import { expect, mockApi, test, user } from './api.ts'
 const signedOut = { 'GET /api/auth/me': { status: 401, json: { detail: 'Not signed in.' } } }
 
 async function fillAndSubmit(page: Page) {
-  await page.getByLabel('Email').fill(user.email)
-  await page.getByLabel('Password').fill('correct horse battery staple')
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByLabel(text.email).fill(user.email)
+  await page.getByLabel(text.password).fill('correct horse battery staple')
+  await page.getByRole('button', { name: text.signIn }).click()
 }
 
 test('signs in', async ({ page }) => {
   const api = await mockApi(page, { ...signedOut, 'POST /api/auth/login': { json: user } })
   await page.goto('/')
   await fillAndSubmit(page)
-  await expect(page.getByText(`Signed in as ${user.email}`)).toBeVisible()
+  await expect(page.getByText(text.signedInAs(user.email))).toBeVisible()
   expect(api.sent('POST /api/auth/login')).toEqual([
     { email: user.email, password: 'correct horse battery staple' },
   ])
@@ -29,12 +30,12 @@ test('says so when the password is wrong', async ({ page }) => {
   })
   await page.goto('/')
   await fillAndSubmit(page)
-  await expect(page.getByRole('alert')).toHaveText('Wrong email or password.')
+  await expect(page.getByRole('alert')).toHaveText(text.wrongPassword)
 })
 
 test('signs out', async ({ page }) => {
   await mockApi(page, { 'POST /api/auth/logout': { status: 204 } })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Sign out' }).click()
-  await expect(page.getByRole('form', { name: 'Sign in' })).toBeVisible()
+  await page.getByRole('button', { name: text.signOut }).click()
+  await expect(page.getByRole('form', { name: text.signIn })).toBeVisible()
 })

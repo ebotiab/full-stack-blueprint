@@ -1,3 +1,4 @@
+import { text } from '../src/text.ts'
 import { expect, mockApi, signIn, test } from './api.ts'
 
 // The provider does not exist (playwright.config.ts sets https://id.example.test): the tests answer
@@ -19,7 +20,7 @@ test('sends the browser to the provider with PKCE', async ({ page }) => {
     route.fulfill({ contentType: 'text/html', body: '<h1>Provider</h1>' }),
   )
   await page.goto('/')
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: text.signIn }).click()
   await page.waitForURL(`${provider}/authorize**`)
   const params = new URL(page.url()).searchParams
   expect(params.get('client_id')).toBe('visor')
@@ -33,6 +34,6 @@ test('sends the access token with API requests', async ({ page }) => {
   await mockApi(page)
   const request = page.waitForRequest((r) => new URL(r.url()).pathname.startsWith('/api/'))
   await page.goto('/')
-  await expect(page.getByText('Signed in as user-1')).toBeVisible()
+  await expect(page.getByText(text.signedInAs('user-1'))).toBeVisible()
   expect((await request).headers()['authorization']).toBe('Bearer test-token')
 })

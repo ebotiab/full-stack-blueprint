@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import { AuthProvider, useAuth } from 'react-oidc-context'
 
 import { api } from './api/client'
+import { text } from './text'
 
 const authority = import.meta.env.VITE_OIDC_AUTHORITY as string | undefined
 const clientId = import.meta.env.VITE_OIDC_CLIENT_ID as string | undefined
@@ -48,9 +49,7 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
     return (
       <main>
         <h1>{document.title}</h1>
-        <p role="alert">
-          Sign-in is not configured: set VITE_OIDC_AUTHORITY and VITE_OIDC_CLIENT_ID.
-        </p>
+        <p role="alert">{text.notConfigured}</p>
       </main>
     )
   }
@@ -74,9 +73,9 @@ function Gate({ children }: { children: ReactNode }) {
     return (
       <>
         <header>
-          Signed in as {auth.user.profile.email ?? auth.user.profile.sub}
+          {text.signedInAs(auth.user.profile.email ?? auth.user.profile.sub)}
           <button type="button" onClick={signOut}>
-            Sign out
+            {text.signOut}
           </button>
         </header>
         {children}
@@ -86,11 +85,11 @@ function Gate({ children }: { children: ReactNode }) {
   return (
     <main>
       <h1>{document.title}</h1>
-      {auth.isLoading && <p>Loading…</p>}
-      {auth.error && <p role="alert">Signing in failed: {auth.error.message}</p>}
+      {auth.isLoading && <p>{text.loading}</p>}
+      {auth.error && <p role="alert">{text.signInFailed(auth.error.message)}</p>}
       {!auth.isLoading && (
         <button type="button" onClick={() => void auth.signinRedirect()}>
-          Sign in
+          {text.signIn}
         </button>
       )}
     </main>

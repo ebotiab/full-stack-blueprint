@@ -103,7 +103,7 @@ A project generated with the defaults runs these 15 steps. A documentation site
 | Python types (pyright) | Pieces of the API that do not fit together. |
 | OpenAPI schema up to date | An API that changed while `openapi.json` did not. |
 | Python tests (pytest + PostgreSQL) | Behaviour that broke, and SQL the real database rejects. |
-| Agent instructions and skills | A file that Codex or Claude Code would no longer find. |
+| Agent instructions and skills | A file that Codex or Claude Code would no longer find, or an `AGENTS.md` longer than Codex reads. |
 | Visor format (oxfmt) | Code that is not in the project's one style. |
 | Visor lint (oxlint) | Likely bugs in the visor. |
 | Visor types (tsc) | A call to the API that no longer matches the API. |

@@ -58,7 +58,8 @@ Every pull request has the same five parts, so you always know where to look:
 ## What the agent reads
 
 Claude Code and Codex find the same instructions and skills in a project. `make check` fails if
-`AGENTS.md`, the import in `CLAUDE.md` or the link to the skills goes missing.
+`AGENTS.md`, the import in `CLAUDE.md` or the link to the skills goes missing, or if `AGENTS.md`
+grows longer than Codex reads.
 
 | | Claude Code | Codex |
 | --- | --- | --- |
@@ -69,6 +70,12 @@ Claude Code and Codex find the same instructions and skills in a project. `make 
 | **A cloud session's set-up** | a hook in `.claude/settings.json` | the environment's set-up step: `bash scripts/cloud-setup.sh --force` |
 
 Cursor and other agents read `AGENTS.md` too: it is an open convention.
+
+Codex reads the first 32 KiB of `AGENTS.md` unless a setting says otherwise, and cuts a longer
+file there. With many options on, a project's `AGENTS.md` is longer than that. So the project's
+`.codex/config.toml` raises the limit to 64 KiB (`project_doc_max_bytes`), and `make check` fails
+if the file grows past it. Codex applies that file only in a project you trust: say yes when it
+asks.
 
 The skills a project starts with:
 

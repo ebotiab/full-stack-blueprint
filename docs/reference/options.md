@@ -1,12 +1,17 @@
 # Options and defaults
 
-Every question the template asks, with its default. Which answers suit which project is in
-[Choosing your options](../choosing-your-options.md); this page is the reference.
+Every question the template asks, with its default, and what each option adds to a project.
 
-Pass an answer with `--data`, for example `--data auth=sessions`, when generating or
-[updating](../guide/update.md) a project.
+This page is the reference. To decide which answers suit your project, read
+[Choosing your options](../choosing-your-options.md).
+
+Pass an answer with `--data`, for example `--data auth=sessions`, when you generate a project or
+when you [update](../guide/update.md) one. Every question has a default, so you only pass the
+answers you want to change.
 
 ## All the questions
+
+The first six name things. The rest decide what the project has and where it runs.
 
 | Question | Default | Values |
 | --- | --- | --- |
@@ -31,6 +36,23 @@ Pass an answer with `--data`, for example `--data auth=sessions`, when generatin
 | `type_checker` | `pyright` | `pyright`, `ty` |
 | `api_deploy` | `render` | `render`, `fastapi_cloud`, `railway`, `vercel` |
 | `api_public_url` | the platform's usual URL | where the visor's `vercel.json` proxies `/api` (asked only with a visor and a non-Vercel API); also the address `obs status` asks while it waits for a deploy (`PRODUCTION_URL` in `obs.py`) |
+
+## What each option adds, at a glance
+
+None of these is on by default, so a new project carries only what it uses. Each has its own
+section below.
+
+| Option | To the API | To the visor | Elsewhere | Needs the database |
+| --- | --- | --- | --- | --- |
+| [`auth: sessions`](#what-auth-sessions-adds) | `auth/`: accounts, sessions and API keys, with one migration and CLI commands to manage them | A sign-in form and a sign-out button | | Yes |
+| [`auth: oidc`](#what-auth-oidc-adds) | `auth/`: a verifier of an identity provider's tokens | Sign-in at the provider's page | The provider's settings, as environment variables | No. With one, each user gets a row |
+| [`email: smtp`](#what-email-smtp-adds) | `mail.py`, and password reset with `auth: sessions` | "Forgot your password?", with `auth: sessions` | Mailpit next to the local PostgreSQL | Yes |
+| [`jobs: postgres`](#what-jobs-postgres-adds) | `jobs/`: a queue, periodic tasks, a worker command and a tick route | | The workflow `jobs-tick.yml`, except on Railway | Yes |
+| [`agent: pydantic_ai`](#what-agent-pydantic_ai-adds) | `agent/`: one agent behind `POST /api/agent` | | Three more skills for coding agents | No |
+| [`docs: zensical`](#what-docs-zensical-adds) | | | `docs/`, `zensical.toml`, `make docs`, a publishing workflow, and a shorter README | No |
+
+`<package>` in the paths below is your project's Python package, such as `bus_stops`. `<PREFIX>`
+is the prefix of its environment variables, such as `BUS_STOPS_`.
 
 ## What `auth: sessions` adds
 
@@ -86,43 +108,46 @@ Kinde, Pocket ID, Supabase and Neon Auth (and Clerk, through `azp`):
 
 ## What `email: smtp` adds
 
-Outgoing email through SMTP, which every transactional provider offers (Resend, Postmark, Amazon
-SES, Brevo…), so no provider SDK and no lock-in:
+Outgoing email through SMTP. Every transactional provider offers it (Resend, Postmark, Amazon
+SES, Brevo…), so there is no provider SDK and no lock-in:
 
 - **Sending**: `backend/src/<package>/mail.py` builds plain-text messages and sends them with the
-  standard library's `smtplib` in a thread; routes hand them to a background task, so the response
-  never waits for the mail server. `send-test-email` checks the production settings.
-- **Locally**: Mailpit in `docker-compose.yml` (started with PostgreSQL) catches every message and
-  shows it at http://localhost:8025. Nothing needs credentials or leaves the machine.
-- **With `auth=sessions`**: password reset. `POST /api/auth/password-reset` emails a one-time code
-  (8 characters, stored as a hash, valid for an hour, three emails per account then one every ten
-  minutes) and answers the same whether or not the account exists; `/confirm` sets the new password
-  and ends every session. Each guess spends the account's password attempts.
+  standard library's `smtplib`, in a thread. Routes hand them to a background task, so the
+  response never waits for the mail server. `send-test-email` checks the production settings.
+- **Locally**: Mailpit, in `docker-compose.yml`, starts with PostgreSQL. It catches every message
+  and shows it at http://localhost:8025. Nothing needs credentials or leaves your computer.
+- **With `auth=sessions`**: password reset. `POST /api/auth/password-reset` emails a one-time
+  code and answers the same whether or not the account exists. The code has 8 characters, is
+  stored as a hash and is valid for an hour. An account gets three emails, then one every ten
+  minutes. `/confirm` sets the new password and ends every session. Each guess spends the
+  account's password attempts.
 - **Visor** (with `auth=sessions`): "Forgot your password?" on the sign-in form asks for the
   code, then the new password; Playwright tests cover both steps.
 - **Tests** replace the mailer (no SMTP server needed) and `smtplib` itself.
 
 ## What `jobs: postgres` adds
 
-Background work kept in the project's PostgreSQL, with no queue service (no Redis), in about 200
-lines of plain SQL under `backend/src/<package>/jobs/`:
+Background work kept in the project's PostgreSQL, with no queue service (no Redis). It is about
+200 lines of plain SQL under `backend/src/<package>/jobs/`:
 
-- **Queued jobs**: `queue.enqueue(conn, "task", {...})` inside the route's transaction (if the
-  change rolls back, the job is never queued). `run_soon` tries to start it after the response;
-  when the pool is busy, the job stays queued for a worker or the next tick.
-  Workers claim jobs with `FOR UPDATE SKIP LOCKED` and a 5-minute lease (a dead worker's job runs
-  again); failures retry five times with doubling delays, then stay for `jobs failed` / `jobs retry`.
-- **Periodic tasks**: `Every(minutes=…)` or `Daily(at=…)` (UTC), queued once per period however
-  many instances or ticks there are.
+- **Queued jobs**: `queue.enqueue(conn, "task", {...})` runs inside the route's transaction, so
+  if the change rolls back, the job is never queued. `run_soon` tries to start it after the
+  response. When the pool is busy, the job stays queued for a worker or the next tick.
+- **Retries**: workers claim jobs with `FOR UPDATE SKIP LOCKED` and a 5-minute lease, so a dead
+  worker's job runs again. A failure retries five times with doubling delays, then stays for
+  `jobs failed` and `jobs retry`.
+- **Periodic tasks**: `Every(minutes=…)` or `Daily(at=…)`, in UTC. Each is queued once per
+  period, however many instances or ticks there are.
 - **Who runs them**: the API process itself (`JOBS_IN_PROCESS`), `jobs work` as a dedicated
-  worker, and `/api/jobs/tick` (with `CRON_SECRET`) for a scheduler. Railway keeps the API running,
-  so the API does it all; on Render, FastAPI Cloud and Vercel, which put an idle API to sleep or
-  run it as functions, `.github/workflows/jobs-tick.yml` calls the tick every 10 minutes for free.
+  worker, and `/api/jobs/tick` (with `CRON_SECRET`) for a scheduler. Railway keeps the API
+  running, so the API does it all. Render, FastAPI Cloud and Vercel put an idle API to sleep or
+  run it as functions: there, `.github/workflows/jobs-tick.yml` calls the tick every 10 minutes,
+  for free.
 - **Tests** against the real PostgreSQL: retries, leases, concurrent workers, one run per period,
   the tick and the CLI.
 
-Delivery is at least once, so tasks must be safe to repeat. Long jobs (beyond a few minutes) want a
-dedicated worker, which costs money on every target.
+Delivery is at least once, so a task must be safe to repeat. A job that lasts more than a few
+minutes wants a dedicated worker, which costs money on every target.
 
 ## What `agent: pydantic_ai` adds
 
@@ -130,64 +155,73 @@ The basics of an app that uses an LLM agent, in place from the first commit, und
 `backend/src/<package>/agent/`, with [Pydantic AI](https://ai.pydantic.dev) (`pydantic-ai-slim`
 with the Anthropic and OpenAI providers, light enough for serverless functions):
 
-- **One agent** (`assistant.py`): instructions, an example tool (the current UTC time), a typed
-  output and limits on every run: 8,000 tokens per model response, 5 model requests and 40,000
-  tokens in all, 2 minutes. It is built without a model, so the API starts without any key.
-- **The model** from `<PREFIX>AI_MODEL` (default `anthropic:claude-opus-5-5`; `anthropic:…`,
-  `openai:…` or `gateway/…` for the Pydantic AI Gateway; other providers need their extra, such
-  as `pydantic-ai-slim[groq]`) and the provider's own key variable (`ANTHROPIC_API_KEY`…), also
-  read from `backend/.env` locally.
-- **`POST /api/agent`**: a question in, the typed answer out; 503 until a key is set, 422 past the
-  limits, 504 past the time, 502 when the provider fails (without echoing its message). With
-  `auth` it needs a signed-in user; without, it is public, so set a spending limit at the provider.
-- **Logfire** traces each run, model request and tool call, with the text of questions and answers
-  unless `<PREFIX>AGENT_TRACE_CONTENT=false`.
-- **Tests** never call a real model (`tests/conftest.py` blocks it): Pydantic AI's `TestModel` and
-  `FunctionModel` cover the tool, the limits, a failing provider and the missing key.
+- **One agent** (`assistant.py`): instructions, an example tool (the current UTC time) and a
+  typed output. Every run has limits: 8,000 tokens per model response, 5 model requests, 40,000
+  tokens in all, and 2 minutes. It is built without a model, so the API starts without any key.
+- **The model** comes from `<PREFIX>AI_MODEL`. The default is `anthropic:claude-opus-5-5`. It
+  takes `anthropic:…`, `openai:…`, or `gateway/…` for the Pydantic AI Gateway. Other providers
+  need their extra, such as `pydantic-ai-slim[groq]`. The key comes from the provider's own
+  variable (`ANTHROPIC_API_KEY`…), also read from `backend/.env` on your computer.
+- **`POST /api/agent`**: a question in, the typed answer out. It answers 503 until a key is set,
+  422 past the limits, 504 past the time and 502 when the provider fails, without echoing the
+  provider's message. With `auth` it needs a signed-in user. Without, it is public, so set a
+  spending limit at the provider.
+- **Logfire** traces each run, model request and tool call. The traces keep the text of
+  questions and answers unless `<PREFIX>AGENT_TRACE_CONTENT=false`.
+- **Tests** never call a real model: `tests/conftest.py` blocks it. Pydantic AI's `TestModel`
+  and `FunctionModel` cover the tool, the limits, a failing provider and the missing key.
 - **Skills**: `building-pydantic-ai-agents`, `logfire-evals` and `logfire-gateway`, linked from the
   installed packages like the others.
 
-No chat screen in the visor and no conversation history yet: the visor can call the route through
-its typed client like any other, and history is a table away when the project needs it.
+There is no chat screen in the visor and no conversation history yet. The visor can call the
+route through its typed client like any other, and history is a table away when the project
+needs it.
 
 ## What `docs: zensical` adds
 
-A documentation site for the people who use the project, next to the README, built by
-[Zensical](https://zensical.org): the static site generator from the team behind Material for
-MkDocs, which is now in maintenance mode, and the one FastAPI's own documentation uses.
+A documentation site for the people who use the project, next to the README. It is built by
+[Zensical](https://zensical.org), the static site generator from the team behind Material for
+MkDocs (now in maintenance mode), and the one FastAPI's own documentation uses.
 
 - **Pages** in `docs/` as Markdown, with a skeleton to fill in: home, getting started,
   architecture (with a diagram of the project's parts), API and deployment.
-- **A short README.** The sections that make a default README long (accounts, background jobs,
-  the deploy steps, handing work to agents, skills, commit style, template updates) become pages
-  of the site, and the README keeps the start, the commands and a table that links to each page:
-  about 60 lines instead of about 200. `zensical.toml` has
-  the title, the menu and the theme (light and dark, search, an "edit this page" link).
-- **Commands**: `make docs` serves the site with live reload; `make docs-build` builds it and
+- **A short README.** The sections that make a default README long become pages of the site:
+  accounts, background jobs, the deploy steps, handing work to agents, skills, commit style and
+  template updates. The README keeps the start, the commands and a table that links to each
+  page: about 60 lines instead of about 200.
+- **`zensical.toml`** has the title, the menu and the theme: light and dark, search, and an
+  "edit this page" link.
+- **Commands**: `make docs` serves the site with live reload. `make docs-build` builds it and
   fails on warnings such as a broken link. It is a step of `make check`, so the CI builds the
   site on every pull request that touches it.
 - **Publishing**: `.github/workflows/docs.yml` deploys to GitHub Pages on every push to `main`
-  that changes the site. Turning Pages on is one manual step; until then the workflow builds and
-  skips the deploy.
-- **Dependencies**: `zensical` in the backend's `dev` group, so it is locked in `uv.lock`, waits
-  7 days like every other release and never reaches the production image.
+  that changes the site. Turning Pages on is one manual step. Until then the workflow builds
+  and skips the deploy.
+- **Dependencies**: `zensical` is in the backend's `dev` group. So it is locked in `uv.lock`,
+  waits 7 days like every other release, and never reaches the production image.
 
 `markdown` stays the default: a README is enough for most projects, and
 `copier update --defaults --data docs=zensical` adds the site later.
 
 ## The visor's language (`interface_language`)
 
-The visor speaks English, and everything it says is in one file, `frontend/src/text.ts`: the
-loading and error messages and, with sign-in, every string of the sign-in and password-reset
-forms. The browser tests find the form's fields and buttons through the same strings, so
-translating the visor is editing that file and nothing else.
+Two things make up the visor's language, and they live in two places.
 
-`interface_language` (default `en`) sets the rest: `<html lang>` in `index.html` and `LOCALE`,
-which formats dates and is the browser tests' locale. Any BCP 47 tag works (`es`, `pt-BR`); `en`
-formats dates the British way (`18 Nov 2026, 10:05`). The template ships no translation: with
-`--data interface_language=es` dates read in Spanish and the strings wait in `text.ts`.
+| What | Where | How to change it |
+| --- | --- | --- |
+| **What the visor says**: the loading and error messages and, with sign-in, every string of the sign-in and password-reset forms | One file, `frontend/src/text.ts`, in English | Translate that file. Nothing else. |
+| **The language of the page and of its dates**: `<html lang>` in `index.html`, and `LOCALE`, which formats dates | The answer `interface_language`, `en` by default | `--data interface_language=es`. Any BCP 47 tag works, such as `es` or `pt-BR`. |
+
+The browser tests find the form's fields and buttons through the strings of `text.ts`, and run
+in the same `LOCALE`. So they follow a translation without a change.
+
+The template ships no translation. With `--data interface_language=es`, dates read in Spanish
+and the strings wait in `text.ts`. `en` formats dates the British way: `18 Nov 2026, 10:05`.
 
 ## What each deploy target generates
+
+Only the files of the target you choose are generated. [Deploy](../guide/deploy.md) has the
+steps for each.
 
 | `api_deploy` | Files | Migrations run | Deployed commit read from |
 | --- | --- | --- | --- |
@@ -196,16 +230,22 @@ formats dates the British way (`18 Nov 2026, 10:05`). The template ships no tran
 | `railway` | `backend/Dockerfile`, `.railway/railway.ts` | Railway pre-deploy command | `RAILWAY_GIT_COMMIT_SHA` |
 | `vercel` | root `vercel.json` (services), `.github/workflows/deploy.yml` with a database | in the deploy workflow, before deploying | `VERCEL_GIT_COMMIT_SHA` |
 
-Every project also reads its own `<PREFIX>COMMIT` first. With a visor, `frontend/vercel.json`
-deploys it to Vercel; with `vercel`, visor and API share one project and one domain (`/api`), so
-there is no CORS anywhere. API responses carry `Cache-Control: no-store` unless a route sets its
-own, and `frontend/vercel.json` sends `x-vercel-enable-rewrite-caching: 0` for `/api`: Vercel
-projects created since 2026-04-06 otherwise let its CDN cache what a proxied API returns. Its
-`routes` rule also adds `x-origin-secret`, from the Vercel variable `ORIGIN_SECRET`, to every
-proxied request: with the same value in `<PREFIX>ORIGIN_SECRET`, the API refuses /api requests that
-skip Vercel. Both are optional and go together. Railway
-uses `.railway/railway.ts` (Infrastructure as Code) because its `railway.json`/`railway.toml`
-format is deprecated and stops being read on 2026-12-01.
+Every project also reads its own `<PREFIX>COMMIT` first.
+
+Four details that apply across targets:
+
+- **One domain, no CORS.** With a visor, `frontend/vercel.json` deploys it to Vercel and proxies
+  `/api` to the API. With `vercel`, visor and API share one project and one domain.
+- **No caching by default.** API responses carry `Cache-Control: no-store` unless a route sets
+  its own. `frontend/vercel.json` also sends `x-vercel-enable-rewrite-caching: 0` for `/api`:
+  Vercel projects created since 2026-04-06 otherwise let its CDN cache what a proxied API
+  returns.
+- **An origin secret, optional.** A `routes` rule of `frontend/vercel.json` adds
+  `x-origin-secret`, from the Vercel variable `ORIGIN_SECRET`, to every proxied request. With
+  the same value in `<PREFIX>ORIGIN_SECRET`, the API refuses `/api` requests that skip Vercel.
+  Set both or neither.
+- **Railway as code.** Railway uses `.railway/railway.ts` because its `railway.json` and
+  `railway.toml` format is deprecated and stops being read on 2026-12-01.
 
 ## Defaults and versions that will change
 

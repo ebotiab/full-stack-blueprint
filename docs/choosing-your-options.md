@@ -1,10 +1,25 @@
 # Choosing your options
 
-The template asks a dozen questions, but **only six are decisions**: the visor, the database,
-sign-in, email, background jobs and where the API runs. The rest name things (project, package,
-repository) or pick a port, and their defaults are fine. The six decisions are few on purpose:
-together they cover the projects a Python full-stack developer usually builds, and each one can be
-changed later with `copier update` (see [Changing your mind](#changing-your-mind)).
+The template asks about twenty questions, but **only seven are decisions**. The rest name things
+(project, package, repository) or pick a port, and their defaults are fine.
+
+| Decision | Default | Change it when |
+| --- | --- | --- |
+| The visor (`with_frontend`) | Yes | Only programs call the API. |
+| The database (`with_database`) | Yes | The app keeps nothing between requests. |
+| Sign-in (`auth`) | None | People need accounts (`sessions`), or a customer requires SSO or MFA (`oidc`). |
+| Email (`email`) | None | The app must write to people, or reset their passwords. |
+| Background jobs (`jobs`) | None | Work must be retried, or runs on a schedule. |
+| An LLM agent (`agent`) | None | A feature asks a model to do work. |
+| Where the API runs (`api_deploy`) | Render | You want one URL on Vercel, pre-deploy steps on Railway, or FastAPI's own cloud. |
+
+The decisions are few on purpose. Together they cover the projects a Python full-stack developer
+usually builds. No answer is final: you can change each one later with `copier update` (see
+[Changing your mind](#changing-your-mind)).
+
+Three ways to decide, from fastest to most thorough: [find your project](#recipes-start-from-the-project-you-have-in-mind)
+in the recipes, [answer the questions](#decide-step-by-step) of the decision tree, or read
+[each decision](#the-decisions-one-by-one) in detail.
 
 > **In a hurry?** Find your project in the recipes below, copy its flags, and add them to
 > `copier copy --defaults --data project_name="…" gh:ebotiab/full-stack-blueprint my-project`.
@@ -77,6 +92,11 @@ client typed from its OpenAPI schema. **Default: `true`.**
 
 Without it you skip Node, npm and a Vercel project. The API is the same either way.
 
+The visor's language is a separate, small answer: `interface_language` sets the language of the
+page and how dates are written, and everything the visor says is in one file for you to
+translate. [Options and defaults](reference/options.md#the-visors-language-interface_language)
+has the details.
+
 #### 🎨 `ui`: how the visor is styled (only with the visor)
 
 | | 🌬️ `tailwind` (default) | 📄 `css` |
@@ -86,8 +106,8 @@ Without it you skip Node, npm and a Vercel project. The API is the same either w
 | **Best for** | Apps whose UI will grow: consistent spacing and colors, and agents write it fluently | A visor that stays one or two plain pages, or a team that prefers writing CSS |
 | **Keep in mind** | One more dev dependency; long class lists if you dislike them | Grows harder to keep consistent as screens multiply |
 
-With `tailwind`, the generated pages keep their markup and get their look from a few base rules in
-`src/index.css`; new components use utility classes. Ready components (shadcn/ui) come later,
+With `tailwind`, the generated pages keep their markup and get their look from a few base rules
+in `src/index.css`. New components use utility classes. Ready components (shadcn/ui) come later,
 from its CLI, if the project wants them.
 
 ### 🐘 `with_database`: PostgreSQL
@@ -115,11 +135,13 @@ Without it there is no Docker, no Neon and no migrations, but also no `auth=sess
 | **Needs the database** | No | Yes | No (with one, users get a row) |
 | **Personal data** | — | Stays in your PostgreSQL | Also at the provider |
 
-Rule of thumb: **start with `sessions`** unless a customer requires SSO or MFA. It has no external
-service and no monthly bill, and the session lives in a cookie that page scripts cannot read. With
-`oidc` the visor holds the provider's token in the browser. Both protect routes the same way
-(`user: CurrentUser`), so switching later changes the sign-in screen and the settings, not your
-routes. A database with existing accounts also needs the [account migration](#switching-sign-in-modes-with-existing-accounts).
+Rule of thumb: **start with `sessions`** unless a customer requires SSO or MFA. It has no
+external service and no monthly bill, and the session lives in a cookie that page scripts cannot
+read. With `oidc` the visor holds the provider's token in the browser.
+
+Both protect routes the same way (`user: CurrentUser`). So switching later changes the sign-in
+screen and the settings, not your routes. A database with existing accounts also needs the
+[account migration](#switching-sign-in-modes-with-existing-accounts).
 
 > **Note.** There is no public sign-up page: with `sessions` you create accounts with the CLI
 > (`users create`). Opening registration is a small change an agent can make when you need it.
@@ -148,8 +170,8 @@ or by a scheduled call. No Redis, no queue service. **Default: `none`.**
 | A request starts work that takes longer than a page should wait | Jobs last hours: use a dedicated worker or queue service from the start |
 
 On Railway the always-on API runs the jobs. On Render, FastAPI Cloud and Vercel a free GitHub
-Actions schedule calls the API every 10 minutes, so periodic tasks run within about 10 minutes of
-their time (queued jobs still start right after the request). It needs the database.
+Actions schedule calls the API every 10 minutes. So periodic tasks run within about 10 minutes
+of their time, and queued jobs still start right after the request. It needs the database.
 
 ### 🧠 `agent`: an LLM agent
 
@@ -161,9 +183,9 @@ Logfire traces and offline tests, so the agent code starts from a working base. 
 | The app asks a model to answer, classify, extract or act with tools | No feature calls a model |
 | You want agent runs traced and tested from the first commit | You will call a model from a script outside the API |
 
-It needs a model provider's key in production (`ANTHROPIC_API_KEY` for the default model); without
-one the route answers 503 and everything else works. Without `auth` the route is public, so set a
-spending limit at the provider. It works with or without the database.
+It needs a model provider's key in production: `ANTHROPIC_API_KEY` for the default model.
+Without one the route answers 503 and everything else works. Without `auth` the route is public,
+so set a spending limit at the provider. It works with or without the database.
 
 ### 🚀 `api_deploy`: where the API runs
 
@@ -183,7 +205,7 @@ Every target has a free or trial way to start, and the deploy files of the other
 
 `eu` (default) or `us`. Logfire is how the coding agent sees production, and the project declares
 Logfire's MCP server for the region you choose. An account stays in the region where it signed
-up, so answer with the one you have; a new account can pick either.
+up, so answer with the one you have. A new account can pick either.
 
 ### 🧰 `type_checker`: leave the default
 
@@ -204,7 +226,7 @@ Copier refuses them with a message that says what to change.
 ## What no option covers (yet)
 
 These needs come up often, but they depend too much on the project to be a question. Ask your
-agent for them in their own pull request; the project's `AGENTS.md` keeps the change in the
+agent for each one, in its own pull request. The project's `AGENTS.md` keeps the change in the
 template's style.
 
 | Need | A good start |
@@ -217,19 +239,25 @@ template's style.
 ## Documentation
 
 `docs=markdown`, the default, keeps the README as the project's documentation: nothing to build
-and nothing to host. Choose `--data docs=zensical` when people other than its developers will
-read about the project (users of a public API, a team that operates it, an open-source
-audience): it adds a documentation site in `docs/`, built by [Zensical](https://zensical.org),
-checked by `make check` and published to GitHub Pages. Skip it for a prototype or an internal
-tool with a handful of users; adding it later is one `copier update`.
+and nothing to host.
+
+Choose `--data docs=zensical` when people other than its developers will read about the project:
+users of a public API, a team that operates it, an open-source audience. It adds a documentation
+site in `docs/`, built by [Zensical](https://zensical.org), checked by `make check` and published
+to GitHub Pages.
+
+Skip it for a prototype or an internal tool with a handful of users. Adding it later is one
+`copier update`.
 
 ## Commit style
 
-`commit_style=gitmoji` adds one emoji to an English summary in commits, PR titles and final
-squash subjects. Keep it for a small visual classification aid when reviewing agent work.
-Choose `--data commit_style=plain` for messages without emojis, for accessibility preferences
-or for tools that handle Unicode poorly. Neither option enables automatic versions or changelogs.
-The [format, examples and research](commit-style.md) explain the tradeoffs.
+`commit_style=gitmoji`, the default, starts commit subjects, PR titles and squash subjects with
+one emoji: `🐛 Reject expired sessions`. Keep it for a small visual cue when you review an
+agent's work.
+
+Choose `--data commit_style=plain` for messages without emojis: for accessibility preferences,
+or for tools that handle Unicode poorly. Neither style automates versions or changelogs.
+[Commit style](commit-style.md) shows both and explains the tradeoffs.
 
 ## Changing your mind
 
@@ -240,17 +268,23 @@ copier update --defaults --data auth=sessions --data email=smtp --data jobs=post
 make setup && make check
 ```
 
-Copier adds the new files and applies the changes to the ones you have edited too, leaving
-conflict markers where both changed the same lines. Turning an option **off** takes its files out
-of the template's output, but not the tables its migrations created: drop those with a new
-migration if you want them gone, and check that nothing of yours still imports the removed code.
+What happens:
 
-A question your project never answered takes the current default on update. A visor generated
-before `ui` existed (before v0.7.0) becomes Tailwind; add `--data ui=css` to keep its stylesheet.
-Likewise, a project without `commit_style` takes `gitmoji`; add `--data commit_style=plain` to
-preserve its previous plain messages. This also switches an existing Gitmoji project to plain;
-`--data commit_style=gitmoji` switches back. Copier saves the answer for future updates.
-Only future messages change; do not rewrite historical commits.
+| You | Copier | You then |
+| --- | --- | --- |
+| Turn an option **on** | Adds its files, and applies the changes to files you have edited too. It leaves conflict markers where both changed the same lines. | Resolve any conflict, and run `make setup && make check`. |
+| Turn an option **off** | Takes its files out. It does not drop the tables its migrations created. | Drop those tables with a new migration if you want them gone. Check that nothing of yours still imports the removed code. |
+
+A question your project never answered takes the current default on update. Two cases to know:
+
+- A visor generated before `ui` existed (before v0.7.0) becomes Tailwind. Add `--data ui=css` to
+  keep its stylesheet.
+- A project without `commit_style` takes `gitmoji`. Add `--data commit_style=plain` to keep its
+  plain messages.
+
+`--data commit_style=plain` also switches a Gitmoji project to plain, and
+`--data commit_style=gitmoji` switches back. Copier saves the answer for future updates. Only
+future messages change: do not rewrite past commits.
 
 ### Switching sign-in modes with existing accounts
 

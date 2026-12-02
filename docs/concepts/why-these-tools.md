@@ -48,7 +48,8 @@ Two ideas explain most of the choices:
     own language. Many projects use an ORM instead: a library that writes the SQL from Python
     objects. An ORM saves people from writing SQL. For an agent that work is cheap, and an ORM
     adds a second language and queries generated out of sight. With plain SQL, what the database
-    is asked is exactly what the file says.
+    is asked is exactly what the file says. While PostgreSQL runs the query, asyncpg lets the
+    API answer other requests. See [Why the project uses async](why-async.md).
 
 **SQL migrations**
 :   A *migration* is a change to the database's structure, such as a new table. Here each one is

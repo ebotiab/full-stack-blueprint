@@ -1,7 +1,7 @@
 # Developing with coding agents
 
-The template assumes one way of working: **you direct, the coding agent works**. Every choice in
-it follows from that.
+The template assumes one way of working: **you direct, the AI works**. Every choice in it
+follows from that.
 
 This page explains the idea to someone who has not worked this way, and shows where the template
 applies each practice.

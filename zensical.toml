@@ -29,6 +29,7 @@ nav = [
   { "Concepts" = [
     { "Developing with coding agents" = "concepts/coding-agents.md" },
     { "Contracts that machines check" = "concepts/contracts.md" },
+    { "Why the project uses async" = "concepts/why-async.md" },
     { "Why these tools" = "concepts/why-these-tools.md" },
     { "Glossary" = "concepts/glossary.md" },
   ] },

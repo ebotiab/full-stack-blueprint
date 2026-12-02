@@ -8,7 +8,7 @@ hide:
 # full-stack-blueprint
 
 <p class="tagline">A Python + React web project, generated in minutes.
-You direct, the coding agent works.</p>
+You direct, the AI works.</p>
 
 [Quick start](guide/quick-start.md){ .md-button .md-button--primary }
 [Step-by-step guide](guide/step-by-step.md){ .md-button }
@@ -19,7 +19,7 @@ full-stack-blueprint is a **template**. Answer a few questions and it writes a c
 project into a folder of your own: an API, a browser app, a database, the tests and the deploy
 configuration. From then on the project is yours.
 
-It is built for one way of working: **you direct, the coding agent works**. You say what you
+It is built for one way of working: **you direct, the AI works**. You say what you
 want. An agent such as Claude Code or Codex writes the code, checks it and ships it.
 
 ## From nothing to production

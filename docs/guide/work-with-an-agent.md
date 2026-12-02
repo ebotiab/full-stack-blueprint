@@ -1,7 +1,7 @@
 # Work with a coding agent
 
-You direct, the coding agent works. You say what you want in plain words. The agent writes the
-code, tests it and opens a pull request.
+You direct, the AI works. You say what you want in plain words. The agent writes the code,
+tests it and opens a pull request.
 
 This page shows what a day of that looks like.
 [Developing with coding agents](../concepts/coding-agents.md) explains why the project is set up

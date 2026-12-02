@@ -87,7 +87,7 @@ flowchart LR
 
 ## Built for development with coding agents
 
-You direct, the coding agent works. Every choice follows from that:
+You direct, the AI works. Every choice follows from that:
 code an agent can read and verify beats abstraction that saves a person typing, and every check
 gives a clear verdict the agent can act on without asking.
 

@@ -15,6 +15,10 @@ The words these pages use, in plain terms, from A to Z.
 :   The part of the project that runs on a server and answers requests with data. The visor, or
     any other program, talks to it.
 
+**Async (asynchronous)**
+:   A way for the server to answer another request while the first waits for something, such as
+    a reply from the database. See [Why the project uses async](why-async.md).
+
 **Auto-merge**
 :   A mark on a pull request that tells GitHub to merge it as soon as its checks pass, and never
     if they fail.

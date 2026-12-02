@@ -69,7 +69,7 @@ changes it.
 The reader may be new to all of this. Write for them, in one voice:
 
 1. **Talk to the reader.** Say "you", and put the verb early: "Run `make setup`", not "The
-   set-up can be run". "You direct, the coding agent works", not "you direct the work and a
+   set-up can be run". "You direct, the AI works", not "you direct the work and a
    coding agent writes most of the code".
 2. **One idea per sentence.** If a sentence needs a second reading, split it.
 3. **What first, why after.** Say what the reader does or gets, then the reason.

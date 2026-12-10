@@ -125,7 +125,7 @@ jobs:
       - name: Annotate ty diagnostics with the locked backend tool
         # Run at the repository root so annotation paths match the diff. --exit-zero applies
         # to diagnostics. A stale lockfile or an invalid configuration still fails the job.
-        run: uv run --project backend --locked ty check --project backend --output-format github --exit-zero
+        run: uv run --project backend --locked ty check --output-format github --exit-zero
 {%- endif %}
 {%- if with_frontend %}
 

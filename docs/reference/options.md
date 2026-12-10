@@ -312,8 +312,8 @@ Two versions held back until every part of a project can run them:
 
 - **Python 3.15** (released in October 2026) once every deploy target runs it: Vercel's Python
   runtime listed 3.12 to 3.14 in November 2026, and FastAPI Cloud needs the same check. The version
-  is written in `backend/pyproject.toml` (`requires-python`, ruff's `target-version` and the type
-  checker's version), `backend/.python-version`, the workflows, the Dockerfile's base image,
+  is written in `backend/pyproject.toml` (`requires-python`, ruff's `target-version` and Pyright's
+  `pythonVersion` when selected), `ty.toml`, `backend/.python-version`, the workflows, the Dockerfile's base image,
   the standard-library list in `copier.yml` and the paths of the library-skill links in
   `template/.agents/skills/` (`python3.14`).
 - **PostgreSQL 19** (released on 19 November 2026) once it has its first minor release and Neon

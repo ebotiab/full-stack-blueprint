@@ -122,12 +122,6 @@ ignore = ["E501"]
 # Logfire's query API takes SQL as text, without parameters: obs.py only puts its own constants
 # and a validated environment name into it.
 "**/obs.py" = ["S608"]
-
-[tool.ty.environment]
-python-version = "3.14"
-
-[tool.ty.src]
-include = ["src", "tests"]
 {%- if type_checker == 'pyright' %}
 
 # The required type check for this project's saved Copier profile.

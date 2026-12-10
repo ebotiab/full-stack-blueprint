@@ -46,6 +46,10 @@ VS Code window, install the recommended extensions and reload the window. Select
 in `backend/.venv`. Go to Definition on a backend import should now open its source. From
 `backend/`, `uv run --locked ty check` reproduces the editor's diagnostics.
 
+If you added your own `[tool.ty]` settings in `backend/pyproject.toml`, move them to `ty.toml`
+at the repository root so the CLI and VS Code both read them. Drop the `tool.ty.` prefix from
+table names and make relative paths start at the repository root.
+
 ### When both changed the same lines
 
 Copier merges the template's changes with yours. Where both changed the same lines, it leaves

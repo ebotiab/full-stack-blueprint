@@ -18,9 +18,9 @@ FastAPI · PostgreSQL · React · TypeScript, with tests, CI and deploy config i
 > [!TIP]
 > **See the result before you start.**
 > [**full-stack-blueprint-example**](https://github.com/ebotiab/full-stack-blueprint-example) is a
-> project generated from this template with every default answer except three, `auth=sessions`,
-> `agent=pydantic_ai` and `docs=zensical`, so that it also shows the optional sign-in, agent and
-> documentation site. It is updated at every release. On top of that it has a public demo of its
+> project generated from this template with sign-in, an agent and a documentation site
+> (`auth=sessions`, `agent=pydantic_ai`, `docs=zensical`). Its saved `type_checker=pyright`
+> keeps Pyright required in CI. It is updated at every release. It also has a public demo of its
 > own (a chat and a visitor account), which a new project does not get. Browse its code, its
 > README and its passing CI to see what you will start from.
 
@@ -179,7 +179,7 @@ Which answers suit which project: [Choosing your options](https://ebotiab.github
 | `jobs` | `none` | `none`, `postgres` (queued and periodic background jobs in PostgreSQL; needs the database) |
 | `agent` | `none` | `none`, `pydantic_ai` (an LLM agent behind `POST /api/agent`, built with Pydantic AI) |
 | `logfire_region` | `eu` | `eu`, `us`: the region of your Logfire account, which cannot change later; sets the MCP server agents query |
-| `type_checker` | `pyright` | `pyright`, `ty` |
+| `type_checker` | `ty` | `ty`, `pyright` (required checker in CI) |
 | `api_deploy` | `render` | `render`, `fastapi_cloud`, `railway`, `vercel` |
 | `api_public_url` | the platform's usual URL | where the visor's `vercel.json` proxies `/api` (asked only with a visor and a non-Vercel API); also the address `obs status` asks while it waits for a deploy (`PRODUCTION_URL` in `obs.py`) |
 
@@ -227,7 +227,7 @@ scripts/check-worktree-databases.sh /tmp/fsb-worktrees                   # workt
 CLOUD_SESSION=1 scripts/check-combination.sh /tmp/fsb-cloud              # the cloud-session path: CI or a throwaway container only
 ```
 
-The CI (`.github/workflows/ci.yml`) runs seven combinations that cover every value of every option,
+The CI (`.github/workflows/ci.yml`) runs eight combinations that cover every value of every option,
 including default Gitmoji and plain messages and the US Logfire region in the
 Vercel/no-database row and the documentation site in the Railway and API-only rows, plus the
 name-length
@@ -245,8 +245,8 @@ A release is an annotated tag (`vX.Y.Z`) on `main`, and pushing it runs two work
 and list the pull requests merged since the previous version. `.github/workflows/update-example.yml`
 runs `scripts/update-example.sh` on a checkout of the example project and opens a pull request
 there, which merges itself when the example's CI passes. The script also passes the example's
-non-default answers (`auth=sessions`, `agent=pydantic_ai`, `docs=zensical`). It needs the secret `EXAMPLE_REPO_TOKEN` (the workflow's
-first comment says which token).
+non-default answers (`auth=sessions`, `agent=pydantic_ai`, `docs=zensical`, `type_checker=pyright`).
+It needs the secret `EXAMPLE_REPO_TOKEN` (the workflow's first comment says which token).
 The update workflow reads the example's saved `commit_style` for its commit, PR title and explicit
 squash subject; a saved `plain` answer is respected. The example also has a public demo of its
 own, so a release that rewrites the same lines leaves conflicts and the workflow fails:

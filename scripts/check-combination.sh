@@ -81,6 +81,11 @@ fi
 echo "==> make check"
 make check
 
+# Open the repository root as VS Code does. The server must find backend imports without an
+# activated virtual environment, including when Pyright is the required CLI checker.
+echo "==> ty check (VS Code workspace root)"
+backend/.venv/bin/ty check
+
 # What setup generated (lockfiles, openapi.json, schema.d.ts) is committed too, as the project's
 # AGENTS.md asks; then the worktree must be clean.
 git add -A

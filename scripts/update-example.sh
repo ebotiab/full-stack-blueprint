@@ -22,11 +22,12 @@ if [ $# -lt 1 ]; then
 fi
 project=$1
 ref=${2:-HEAD}
-# The example takes every default answer except three: it shows the optional sign-in, the agent
-# and the documentation site, which projects do not get by default. Passed on every update so
-# that the answers cannot drift. ui is passed too: the example recorded `css` before `tailwind`
-# became the default, and a recorded answer wins.
-example_data=(--data auth=sessions --data agent=pydantic_ai --data docs=zensical --data ui=tailwind)
+# Keep the example's sign-in, agent, documentation site and Pyright CI profile on every update.
+# The example selected its stylesheet before Tailwind became the default.
+example_data=(
+  --data auth=sessions --data agent=pydantic_ai --data docs=zensical
+  --data ui=tailwind --data type_checker=pyright
+)
 
 cd "$project"
 if [ -n "$(git status --porcelain)" ]; then

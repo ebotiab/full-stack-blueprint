@@ -37,6 +37,19 @@ make setup && make check
 
 To take the template's latest commit instead of its latest release, add `--vcs-ref=HEAD`.
 
+### Move the Python editor from Pylance to ty
+
+The update keeps a saved `type_checker: pyright` as the required CI check. If the project has no
+saved choice and needs Pyright, add `--data type_checker=pyright` to the update. After setup,
+commit `backend/uv.lock` with the generated settings. Open the repository root in a trusted
+VS Code window, install the recommended extensions and reload the window. Select the interpreter
+in `backend/.venv`. Go to Definition on a backend import should now open its source. From
+`backend/`, `uv run --locked ty check` reproduces the editor's diagnostics.
+
+If you added your own `[tool.ty]` settings in `backend/pyproject.toml`, move them to `ty.toml`
+at the repository root so the CLI and VS Code both read them. Drop the `tool.ty.` prefix from
+table names and make relative paths start at the repository root.
+
 ### When both changed the same lines
 
 Copier merges the template's changes with yours. Where both changed the same lines, it leaves

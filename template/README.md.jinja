@@ -57,6 +57,12 @@ http://localhost:8025 (`make setup` and `make dev` start it with PostgreSQL). No
 {%- endif %}
 | `make github-setup` | Creates the labels and the queue issue that agents work from (once; needs `gh`). |
 | `make help` | Lists every target. |
+{%- if docs == 'markdown' %}
+
+## Python in VS Code
+
+{% include 'includes/readme/python-editor.md.jinja' %}
+{%- endif %}
 {%- if docs == 'zensical' %}
 
 ## Documentation

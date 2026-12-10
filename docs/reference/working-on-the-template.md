@@ -44,7 +44,7 @@ a new release of a dependency can break new projects without any commit here.
 
 | Job | What it does |
 | --- | --- |
-| Seven combinations | Together they cover every value of every option. Each generates a project and runs its `make setup` and `make check`. |
+| Eight combinations | Each runs a generated project's `make setup` and `make check`, then runs ty from the repository root with the editor's environment. |
 | Cloud session | Makes a runner look like a cloud coding session (Docker stopped, an older npm), then runs the generated `scripts/cloud-setup.sh` and `make check`. |
 | Every name length | Generates the backend for each package-name length and runs ruff. |
 | Update | `copier update` applies cleanly. It also runs the fast checks: skills, file names, worktree databases, commit styles, the GitHub set-up. |

@@ -31,7 +31,7 @@ Summary
   ok    Python format (ruff format) (0s)
   ok    Python lint (ruff check) (0s)
   ok    Workflows (zizmor) (0s)
-  ok    Python types (pyright) (3s)
+  ok    Python types (ty) (0s)
   FAIL  OpenAPI schema up to date (backend/openapi.json) (2s)
   FAIL  Python tests (pytest + PostgreSQL) (3s)
   ok    Agent instructions and skills (AGENTS.md, .agents/skills) (0s)

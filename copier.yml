@@ -250,17 +250,14 @@ agent:
     "None": none
     "Pydantic AI: one agent behind POST /api/agent, model and key from environment variables": pydantic_ai
 
-# Python type checker. pyright is the default because it is stable and matches Pylance (VS Code).
-# ty (Astral) is faster and is the planned default once it reaches a stable 1.0 release: when that
-# happens, change `default: pyright` to `default: ty` below (one line) and update the section
-# "Defaults and versions that will change" of docs/reference/options.md.
+# Both profiles use the backend's locked ty in VS Code. This choice controls the required check.
 type_checker:
   type: str
-  help: Python type checker run by `make check` and the CI.
-  default: pyright
+  help: Python type checker required by `make check` and CI. VS Code uses ty in both profiles.
+  default: ty
   choices:
-    pyright (stable, same engine as Pylance): pyright
-    ty (Astral, beta 0.0.x, faster): ty
+    ty (same checker as the editor): ty
+    Pyright (with advisory ty diagnostics): pyright
 
 # A Logfire account lives in one region and cannot move, so this follows where the user signed
 # up. It sets the MCP server through which agents query production (.mcp.json and

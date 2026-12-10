@@ -34,7 +34,7 @@ The first six name things. The rest decide what the project has and where it run
 | `jobs` | `none` | `none`, `postgres` (queued and periodic background jobs in PostgreSQL; needs the database) |
 | `agent` | `none` | `none`, `pydantic_ai` (an LLM agent behind `POST /api/agent`, built with Pydantic AI) |
 | `logfire_region` | `eu` | `eu`, `us`: the region of your Logfire account, which cannot change later; sets the MCP server through which agents see production |
-| `type_checker` | `pyright` | `pyright`, `ty` |
+| `type_checker` | `ty` | `ty`, `pyright` (required checker in CI) |
 | `api_deploy` | `render` | `render`, `fastapi_cloud`, `railway`, `vercel` |
 | `api_public_url` | the platform's usual URL | where the visor's `vercel.json` proxies `/api` (asked only with a visor and a non-Vercel API); also the address `obs status` asks while it waits for a deploy (`PRODUCTION_URL` in `obs.py`) |
 
@@ -293,14 +293,17 @@ Four details that apply across targets:
 - **Railway as code.** Railway uses `.railway/railway.ts` because its `railway.json` and
   `railway.toml` format is deprecated and stops being read on 2026-12-01.
 
+## Python editor and CI checker
+
+The template adopted **ty 1.1.0** for VS Code in both profiles. On 10 December 2026 this was
+the newest stable release eligible under the seven-day dependency policy. The exact development
+dependency in `backend/pyproject.toml` supplies the editor and CI through `backend/uv.lock`.
+Copier preserves a project's saved CI checker on update. [ty release](https://github.com/astral-sh/ty/releases/tag/1.1.0)
+
 ## Defaults and versions that will change
 
-Two defaults, each a one-line edit in `copier.yml` (the comment above the question says which line):
+One planned default change in `copier.yml`:
 
-- **`type_checker: ty`** once ty publishes a stable 1.0 release. Until then it is a 0.0.x beta:
-  faster than pyright, but its diagnostics still change between releases. Projects on pyright
-  meanwhile run ty in an informational CI job ("ty preview") that never fails and lists what ty
-  finds in its summary.
 - **`api_deploy: fastapi_cloud`** once FastAPI Cloud offers all of: an EU region, a Dockerfile or a
   command that runs before start-up (for migrations), rollbacks that are no longer "coming soon",
   and active usage-based billing. Until then Render is the default: Docker, Frankfurt, a free plan.

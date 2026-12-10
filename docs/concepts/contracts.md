@@ -100,7 +100,7 @@ A project generated with the defaults runs these 15 steps. A documentation site
 | Python format (ruff format) | Code that is not in the project's one style. |
 | Python lint (ruff check) | Likely bugs, such as SQL built by pasting text together. |
 | Workflows (zizmor) | Security problems in the GitHub Actions workflows. |
-| Python types (pyright) | Pieces of the API that do not fit together. |
+| Python types (ty) | Pieces of the API that do not fit together. |
 | OpenAPI schema up to date | An API that changed while `openapi.json` did not. |
 | Python tests (pytest + PostgreSQL) | Behaviour that broke, and SQL the real database rejects. |
 | Agent instructions and skills | A file that Codex or Claude Code would no longer find, or an `AGENTS.md` longer than Codex reads. |

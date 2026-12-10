@@ -224,9 +224,16 @@ up, so answer with the one you have. A new account can pick either.
 
 ### 🧰 `type_checker`: leave the default
 
-`pyright` (default) matches VS Code's Pylance. `ty` is faster but still a 0.0.x beta. Projects on
-pyright already run ty in an informational CI job, and the default switches when ty reaches 1.0.
-Pick `ty` only if you want to try it today.
+VS Code uses the backend's locked ty for navigation, completions and diagnostics in both profiles.
+Choose which checker must pass in `make check` and the Backend CI check:
+
+| Answer | Required check | Additional feedback on pull requests |
+| --- | --- | --- |
+| `ty` (new projects) | ty on the backend sources and tests | The required check reports the editor's diagnostics. |
+| `pyright` | Pyright in standard mode on the same files | The `ty (informational)` job annotates the diff. |
+
+`copier update --defaults` preserves a saved `type_checker: pyright`, including in the example.
+To choose that profile explicitly, pass `--data type_checker=pyright` when copying or updating.
 
 ## Combinations that do not exist
 

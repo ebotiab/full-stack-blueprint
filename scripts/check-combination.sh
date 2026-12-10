@@ -81,6 +81,12 @@ fi
 echo "==> make check"
 make check
 
+# Every new project should open with clean editor diagnostics, including the Pyright profile.
+if grep -Fxq 'type_checker: pyright' .copier-answers.yml; then
+  echo "==> ty check (VS Code)"
+  (cd backend && uv run --locked ty check)
+fi
+
 # What setup generated (lockfiles, openapi.json, schema.d.ts) is committed too, as the project's
 # AGENTS.md asks; then the worktree must be clean.
 git add -A

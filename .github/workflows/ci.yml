@@ -35,8 +35,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: defaults (render, pyright, visor, database)
+          - name: defaults (render, ty, visor, database)
             data: ""
+          # Keep the protected check and the original Pyright profile for existing projects.
+          - name: defaults (render, pyright, visor, database)
+            data: --data type_checker=pyright
           # A mid-length name: lines just over 100 characters that fit once wrapped are the ones
           # ruff format rewrites. The name-lengths job below checks every length with ruff alone.
           # Also sign-in (auth=sessions) with password reset by email and background jobs run by
@@ -56,7 +59,7 @@ jobs:
           # and the agent behind OIDC sign-in, and the documentation site without a visor.
           - name: fastapi_cloud, API only, longest name
             data: >-
-              --data api_deploy=fastapi_cloud --data with_frontend=false --data auth=oidc
+              --data api_deploy=fastapi_cloud --data with_frontend=false --data auth=oidc --data type_checker=pyright
               --data email=smtp --data agent=pydantic_ai --data docs=zensical
               --data "project_name=Very Long Project Name For Formatting Checks Up To The Cap"
           # Also OIDC sign-in without a database (the user comes from the claims alone), and a
@@ -72,16 +75,16 @@ jobs:
           - name: vercel with database
             data: >-
               --data api_deploy=vercel --data postgres_port=5544 --data auth=sessions --data jobs=postgres
-              --data ui=css
+              --data ui=css --data type_checker=pyright
               --data "description=A long one-sentence description that keeps going well past
               the width at which oxfmt would wrap an HTML line."
           # The visor with several screens in the two other shapes its code takes: without
           # sign-in, with the plain stylesheet and the example API keeping its messages in memory.
           - name: app visor, no sign-in, no database
-            data: --data visor=app --data ui=css --data with_database=false
+            data: --data visor=app --data ui=css --data with_database=false --data type_checker=pyright
           # And behind an OIDC provider, where the frame reads the user from the provider's profile.
           - name: app visor, OIDC
-            data: --data visor=app --data auth=oidc
+            data: --data visor=app --data auth=oidc --data type_checker=pyright
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -123,7 +126,7 @@ jobs:
       - name: Generate, prepare as a cloud session, check
         run: >-
           CLOUD_SESSION=1 scripts/check-combination.sh "$RUNNER_TEMP/cloud"
-          --data auth=sessions --data jobs=postgres --data email=smtp
+          --data auth=sessions --data jobs=postgres --data email=smtp --data type_checker=pyright
 
   # The names end up in Python lines, and ruff format rewraps some of them only for a band of
   # name lengths: this job generates the backend for every package-name length and runs ruff.

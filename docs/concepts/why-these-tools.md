@@ -110,8 +110,9 @@ Two ideas explain most of the choices:
     settles how code looks, so nobody argues about it. A *linter* points at likely bugs.
 
 **[pyright](https://microsoft.github.io/pyright/) or [ty](https://docs.astral.sh/ty/)**
-:   The Python type checker. pyright is the default: it is stable, and it is the engine behind
-    VS Code's Python support. ty is faster and becomes the default at its 1.0.
+:   ty powers Python navigation, completions and diagnostics in VS Code. New projects require ty
+    in CI. Projects configured with `type_checker=pyright` require Pyright and get ty findings as
+    pull request annotations. Both profiles use the ty installed in `backend/.venv`.
 
 **[pytest](https://docs.pytest.org)**
 :   Runs the API's tests, against a real PostgreSQL.

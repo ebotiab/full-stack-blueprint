@@ -63,7 +63,7 @@ Neon or Logfire without the user's explicit go-ahead.
   background; `reference/` has what each option adds. `uvx zensical@0.1.4 serve` previews it
   (under `/full-stack-blueprint/`); `uvx zensical@0.1.4 build --strict` is what the CI runs.
 - `.github/dependabot.yml`: weekly updates of the actions this repository's CI uses.
-- `.github/workflows/ci.yml`: seven combinations that cover every value of every option, the
+- `.github/workflows/ci.yml`: eight combinations that cover every value of every option, the
   name-length check, the update check (with the GitHub set-up check) and the cloud-session job.
 - `.github/workflows/release.yml` and `.github/release.yml`: at every pushed tag, publish the
   GitHub Release; its notes open with the tag's message and list the pull requests merged since
@@ -122,7 +122,8 @@ Neon or Logfire without the user's explicit go-ahead.
   `docs/choosing-your-options.md` and `docs/commit-style.md` readable on GitHub too (plain
   Markdown, no admonitions): generated projects link to them there.
 - **Nothing from any particular project** (domain names, data, people) enters the template.
-- **Versions.** Python dependencies are lower bounds in `pyproject.toml.jinja`; the visor's are
+- **Versions.** Python dependencies use lower bounds in `pyproject.toml.jinja` except ty, pinned
+  exactly so VS Code and CI share a diagnostic version. The visor's dependencies use
   caret ranges except `oxfmt` (exact: beta formatter), `oxlint-tsgolint` (tilde: its version
   follows TypeScript's, 7.0.x with TypeScript 7.0) and `openapi-typescript`, run with `npx` at
   an exact version because it needs TypeScript 5's compiler API and the project uses TypeScript 7.
@@ -134,9 +135,9 @@ Neon or Logfire without the user's explicit go-ahead.
   (`.github/dependabot.yml`); make the same change in `template/.github/workflows/*.jinja`.
   Check the current docs of a platform before changing its deploy files; Railway's
   `railway.json` is deprecated (cutoff 2026-12-01), hence `.railway/railway.ts`.
-- **Defaults that will change**: `type_checker` becomes `ty` at ty 1.0; `api_deploy` becomes
+- **Planned default change.** `api_deploy` becomes
   `fastapi_cloud` when it has an EU region, a Dockerfile or pre-start command, rollbacks and
-  usage-based billing. Each is a one-line change in `copier.yml` plus the section
+  usage-based billing. Update its default in `copier.yml` and the section
   "Defaults and versions that will change" of `docs/reference/options.md`.
   Two versions are held back: Python 3.15 until every deploy target runs it (Vercel's Python
   runtime, FastAPI Cloud) and PostgreSQL 19 until its first minor release and Neon offer it. The

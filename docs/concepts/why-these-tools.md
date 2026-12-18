@@ -17,7 +17,7 @@ Two ideas explain most of the choices:
 
 | Part | Tools |
 | --- | --- |
-| [The API](#the-api) | Python 3.14, uv, FastAPI, asyncpg with plain SQL, SQL migrations, pydantic-settings, Typer |
+| [The API](#the-api) | Python 3.15, uv, FastAPI, asyncpg with plain SQL, SQL migrations, pydantic-settings, Typer |
 | [The database](#the-database) | PostgreSQL 18, Docker on your computer, Neon in production |
 | [The visor](#the-visor) | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, openapi-typescript and openapi-fetch |
 | [The checks](#the-checks) | ruff, pyright or ty, pytest, oxlint and oxfmt, Vitest, Playwright, zizmor |
@@ -27,7 +27,7 @@ Two ideas explain most of the choices:
 
 ## The API
 
-**[Python 3.14](https://www.python.org)**
+**[Python 3.15](https://www.python.org)**
 :   The language of the API. It is widely known and readable, and it has a library for almost
     everything. Agents write it well.
 
@@ -76,7 +76,8 @@ Two ideas explain most of the choices:
     installing it on your system.
 
 **[Neon](https://neon.com)**
-:   A hosted PostgreSQL for production, with a free plan and regions in the EU.
+:   The default hosted PostgreSQL example, with schema-only branches for testing. Supabase
+    also works as a PostgreSQL host. [Compare providers and safeguards](../reference/engineering-review.md#neon-or-supabase).
 
 ## The visor
 

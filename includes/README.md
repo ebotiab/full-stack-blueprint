@@ -1,8 +1,12 @@
-# Shared parts of the generated documentation
+# Shared parts of generated files
 
 Jinja files that generated files include; Copier never writes them to a project, because they
 live outside `template/` (the include path starts at the repository root:
 `{% include 'includes/readme/deploy.md.jinja' %}`).
+
+`workflows/current-main.yml.jinja` provides the production revision check shared by the FastAPI
+Cloud and Vercel deploy workflows. It runs with read-only repository access before deploy secrets
+become available. The calling job defines `COMMIT` and checks the `revision` step's output.
 
 `readme/` holds the sections a project's documentation needs wherever it lives:
 
@@ -10,7 +14,7 @@ live outside `template/` (the include path starts at the repository root:
 - With `docs=zensical` the pages of the documentation site (`docs/*.md`) include them, and the
   README stays short and links to those pages.
 
-Rules for these files:
+Rules for the documentation parts
 
 - No heading of their own: the file that includes a part writes the heading at its level. A part
   with a subheading takes its level from the variable `h` (`{{ h | default('##') }}#`).

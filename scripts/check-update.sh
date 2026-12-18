@@ -35,7 +35,17 @@ EOF
 
 mkdir -p "$work"
 # A copy of the template with its current state committed, so the test never touches the real one.
-rsync -a --exclude .git --exclude node_modules --exclude .venv "$template/" "$work/template/"
+python3 - "$template" "$work/template" <<'PY'
+import shutil
+import sys
+
+shutil.copytree(
+    sys.argv[1],
+    sys.argv[2],
+    symlinks=True,
+    ignore=shutil.ignore_patterns(".git", "node_modules", ".venv", "site", ".cache"),
+)
+PY
 git -C "$work/template" init -q -b main
 git -C "$work/template" add -A
 git "${git_id[@]}" -C "$work/template" commit -qm "Template under test" --allow-empty

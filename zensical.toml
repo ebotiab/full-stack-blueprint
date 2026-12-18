@@ -37,6 +37,7 @@ nav = [
     { "What's inside" = "reference/whats-inside.md" },
     { "Choosing your options" = "choosing-your-options.md" },
     { "Options and defaults" = "reference/options.md" },
+    { "Engineering review" = "reference/engineering-review.md" },
     { "Commit style" = "commit-style.md" },
     { "Working on the template" = "reference/working-on-the-template.md" },
   ] },

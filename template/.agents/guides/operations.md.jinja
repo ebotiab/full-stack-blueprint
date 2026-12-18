@@ -1,0 +1,43 @@
+# Operations and upgrades
+
+## Deploy
+
+{% if api_deploy == 'render' -%}
+The API runs on Render (Docker, Frankfurt, free plan) from `render.yaml`.{% if with_database %} Migrations run when it
+starts (`{{ env_prefix }}MIGRATE_ON_START`, on by default here): the free plan has no pre-deploy step.{% endif %}
+{%- elif api_deploy == 'railway' -%}
+The API runs on Railway (Docker, EU West) from `.railway/railway.ts`.{% if with_database %} Migrations run as Railway's
+pre-deploy command (`{{ project_slug }} migrate`); a failure stops the deploy.{% endif %}
+{%- elif api_deploy == 'fastapi_cloud' -%}
+The API runs on FastAPI Cloud, deployed by `.github/workflows/deploy-api.yml` with `fastapi deploy`.
+{%- if with_database %} Migrations run when the API starts (`{{ env_prefix }}MIGRATE_ON_START`, on by default here): FastAPI
+Cloud has no pre-deploy command.{% endif %} The deployed commit reaches the app through `backend/DEPLOYED_COMMIT`, written by the workflow.
+{%- elif api_deploy == 'vercel' -%}
+Visor and API are one Vercel project and one domain (`vercel.json`); the API runs as Python functions.
+{%- if with_database %} The default is Neon through its pooler (small pool per instance, no statement cache);
+`deploy.yml` migrates with the direct connection string and then deploys.{% endif %}
+{%- endif %}
+{%- if with_database and api_deploy != 'vercel' %} The default database is Neon (EU region).{% endif %} Logfire receives the traces when `LOGFIRE_TOKEN` is set.
+{%- if agent == 'pydantic_ai' %} The agent needs its provider's key on the platform (`ANTHROPIC_API_KEY` for the default model).{% endif %}
+{%- if auth == 'sessions' %} The first administrator is created with the CLI against the production database (README, "Accounts").{% endif %}
+The one-time manual steps (accounts, secrets, variables) are {% if docs == 'zensical' %}in `docs/deployment.md`{% else %}in the README, "Deploy"{% endif %}. Never create
+or change cloud services without the user's explicit go-ahead.
+
+## Template updates
+
+The template owns the files it generated: an update rewrites the lines the template improved and
+keeps the project's changes around them, and it conflicts only where both changed the same lines.
+Three places are the project's alone and never conflict: the lines between `<!-- project:start -->`
+and `<!-- project:end -->` in `AGENTS.md` and in `README.md`, and `project.mk`. Every file the
+project adds is its own too (routes, migrations, tests{% if with_frontend %}, screens{% endif %}, skills{% if docs == 'zensical' %}, pages in `docs/`{% endif %}). So write the
+project's instructions, introduction and make targets in those places, and leave the template's
+text in `AGENTS.md`, `README.md`, the `Makefile`, `scripts/`, `.github/` and the skills it ships as
+it is: a project that rewrites them resolves a conflict at each update that touches them.
+
+The project can take later improvements of its template: with a clean worktree, run
+`copier update --defaults` (add `--vcs-ref=HEAD` for the template's latest commit), resolve any
+conflict markers and run `make setup` and `make check`. Open a pull request if authorized.
+Read the template's release notes first, from the project's version (`_commit` in
+`.copier-answers.yml`) to the latest; the template's repository is `_src_path` there. They name any
+new default the project would take and the `--data` that keeps the old behavior: tell the user
+before taking one.

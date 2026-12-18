@@ -22,6 +22,20 @@ template the project came from (`_commit`). An update does three things:
 
 You run it. Nothing updates a project by itself.
 
+## Upgrade checks for the Python 3.15 template
+
+- Ensure the deployment runtime supports Python 3.15. Let `make setup` rebuild the virtual
+  environment and refresh the lock. Commit the new lock, contract and library skill links together.
+  A saved `type_checker=pyright` still works. Switch with `--data type_checker=ty` if desired.
+- Review local `.env` overrides. `make migrate` targets the checkout's local database. Use the
+  deployment migration command with a direct or session URL for a hosted database.
+- Check existing migration filenames for duplicate numbers before enabling extra features.
+  Resolve collisions with your own pending files. Preserve applied SQL and its history.
+- Verify authentication before enabling billable model calls. Public access and tracing model
+  input and output now require explicit opt-in. Check the new settings in `backend/.env.example`.
+- Keep owner rules between the project markers. Review the on-demand guides, cloud bootstrap
+  and release permissions with the team before resuming unattended work.
+
 ## Take the template's improvements
 
 First read the [release notes](https://github.com/ebotiab/full-stack-blueprint/releases), from

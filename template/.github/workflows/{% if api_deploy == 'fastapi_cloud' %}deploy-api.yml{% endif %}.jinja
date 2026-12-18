@@ -27,17 +27,21 @@ jobs:
     # would also let through a pull request from a fork whose branch is called main, and this job
     # would deploy the fork's commit with the secrets.
     if: >-
-      github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success'
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      || (github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      FASTAPI_CLOUD_TOKEN: ${{ '{{' }} secrets.FASTAPI_CLOUD_TOKEN {{ '}}' }}
-      FASTAPI_CLOUD_APP_ID: ${{ '{{' }} secrets.FASTAPI_CLOUD_APP_ID {{ '}}' }}
       COMMIT: ${{ '{{' }} github.event.workflow_run.head_sha || github.sha {{ '}}' }}
     steps:
+{% include 'includes/workflows/current-main.yml.jinja' %}
       - name: Secrets present?
         id: secrets
+        if: steps.revision.outputs.current == 'true'
+        env:
+          FASTAPI_CLOUD_TOKEN: ${{ '{{' }} secrets.FASTAPI_CLOUD_TOKEN {{ '}}' }}
+          FASTAPI_CLOUD_APP_ID: ${{ '{{' }} secrets.FASTAPI_CLOUD_APP_ID {{ '}}' }}
         run: |
           if [ -z "$FASTAPI_CLOUD_TOKEN" ] || [ -z "$FASTAPI_CLOUD_APP_ID" ]; then
             echo "::notice::FASTAPI_CLOUD_TOKEN or FASTAPI_CLOUD_APP_ID is not set: skipping the deploy (README, 'Deploy')."
@@ -53,7 +57,7 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         if: steps.secrets.outputs.ready == 'true'
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       # FastAPI Cloud does not expose the deployed commit to the app: this file carries it
       # (observability.deployed_commit reads it). It is git-ignored, but `fastapi deploy`
       # uploads it because it is written here, in the uploaded folder.
@@ -64,4 +68,7 @@ jobs:
       - name: fastapi deploy
         if: steps.secrets.outputs.ready == 'true'
         working-directory: backend
+        env:
+          FASTAPI_CLOUD_TOKEN: ${{ '{{' }} secrets.FASTAPI_CLOUD_TOKEN {{ '}}' }}
+          FASTAPI_CLOUD_APP_ID: ${{ '{{' }} secrets.FASTAPI_CLOUD_APP_ID {{ '}}' }}
         run: uv run --locked fastapi deploy

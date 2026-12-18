@@ -5,13 +5,8 @@ import httpx
 {%- if with_database %}
 import pytest
 from asgi_lifespan import LifespanManager
-{%- elif app %}
-import pytest
 {%- endif %}
 
-{% if app and not with_database -%}
-from {{ package_name }}.api import routes
-{% endif -%}
 from {{ package_name }}.api.main import create_app
 {%- if auth == 'sessions' %}
 from {{ package_name }}.auth.deps import current_user
@@ -57,12 +52,8 @@ async def test_messages() -> None:
 
 {% if with_database -%}
 @pytest.mark.usefixtures("app_settings")
+{% endif -%}
 async def test_a_message_is_added_and_read_back() -> None:
-{%- else -%}
-async def test_a_message_is_added_and_read_back(monkeypatch: pytest.MonkeyPatch) -> None:
-    # The example keeps its messages in memory: give this test its own copy.
-    monkeypatch.setattr(routes, "MESSAGES", routes.MESSAGES[:1])
-{%- endif %}
     app = create_app()
 {%- if auth == 'sessions' %}
     app.dependency_overrides[current_user] = lambda: User(id=1, email="a@b.example", is_admin=False)
@@ -88,4 +79,27 @@ async def test_a_message_is_added_and_read_back(monkeypatch: pytest.MonkeyPatch)
     assert found.json() == created.json()
     assert missing.status_code == 404
     assert empty.status_code == 422
+{%- if not with_database %}
+
+
+async def test_each_app_keeps_only_its_last_50_messages() -> None:
+    app = create_app()
+{%- if auth == 'oidc' %}
+    app.dependency_overrides[current_user] = lambda: User(subject="user-1", email=None)
+{%- endif %}
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
+        for i in range(51):
+            response = await http.post("/api/messages", json={"text": f"Message {i}"})
+            assert response.status_code == 201
+        assert (await http.get("/api/messages/1")).status_code == 404
+        listed = await http.get("/api/messages")
+    assert [m["id"] for m in listed.json()] == list(range(52, 2, -1))
+    other = create_app()
+    other.dependency_overrides.update(app.dependency_overrides)
+    transport = httpx.ASGITransport(app=other)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
+        fresh = await http.get("/api/messages")
+    assert [m["id"] for m in fresh.json()] == [1]
+{%- endif %}
 {%- endif %}

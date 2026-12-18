@@ -1,0 +1,14 @@
+      # CI runs can finish out of order. Check the branch after waiting for the deploy slot.
+      - name: Check that the selected commit is still on the tip of main
+        id: revision
+        env:
+          GH_TOKEN: ${{ '{{' }} github.token {{ '}}' }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$tip" = "$COMMIT" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main has moved on. Skipping this deployment."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
+{#- The including workflow supplies the newline. -#}

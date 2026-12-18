@@ -34,11 +34,16 @@ def get_model() -> Model:
     That is: no key, a name Pydantic AI does not know, or a provider whose package is not
     installed (only Anthropic and OpenAI are: add `pydantic-ai-slim[<provider>]` for others).
     """
+    settings = get_settings()
+{%- if auth == 'none' %}
+    if not settings.agent_allow_public:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Public agent access is off.")
+{%- endif %}
     try:
-        return resolve_model(get_settings())
-    except (UserError, ImportError) as error:
+        return resolve_model(settings)
+    except UserError, ImportError:
         raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE, f"The agent's model is not configured: {error}"
+            status.HTTP_503_SERVICE_UNAVAILABLE, "The agent's model is not configured."
         ) from None
 
 
@@ -51,7 +56,7 @@ async def ask(question: AgentQuestion, user: CurrentUser, model: ModelDep) -> as
     """The agent's answer to one question from a signed-in user, within the limits of one run."""
 {%- else %}
 async def ask(question: AgentQuestion, model: ModelDep) -> assistant.AgentAnswer:
-    """The agent's answer to one question, within the limits of one run. Anyone can call it."""
+    """Answer one question within a run budget when public access is explicitly enabled."""
 {%- endif %}
     try:
         result = await assistant.agent.run(

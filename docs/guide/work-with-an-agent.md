@@ -1,47 +1,29 @@
 # Work with a coding agent
 
-You direct, the AI works. You say what you want in plain words. The agent writes the code,
-tests it and opens a pull request.
-
-This page shows what a day of that looks like.
-[Developing with coding agents](../concepts/coding-agents.md) explains why the project is set up
-this way.
+You choose the outcome, the permissions and the evidence you want to see. An agent can
+implement, test, document and review a change from that brief.
+[Developing with coding agents](../concepts/coding-agents.md) explains the design.
 
 ## Your first change
 
-Open the project's folder with your agent: run `claude` (Claude Code) or `codex` (Codex) inside
-it, or open the folder in the agent's app. Then ask for a change:
+Open the repository in Claude Code or Codex. For a service with PostgreSQL, try this request.
 
-> Add an endpoint that lists bus stops near a point, with its table and migration.
+> List bus stops within a radius of a point. Sort by distance. Reject invalid coordinates and
+> negative radii. Include a migration, synthetic fixtures and a test at the boundary. Run the
+> checks and show me the diff. Keep the work local.
 
-What happens next, without you:
-
-<div class="flow" markdown>
-
-1. **Reads** the project's instructions.
-2. **Writes** the code and its tests.
-3. **Runs** the checks.
-4. **Opens** a pull request.
-5. **Merges** when the CI passes.
-6. **Confirms** it in production.
-
-</div>
-
-1. **It reads the project's instructions.** `AGENTS.md` has the layout, the commands and the
-   conventions. The skills are step-by-step procedures for the usual tasks.
-2. **It writes the code and the tests**, following those conventions.
-3. **It runs `make check`**, the same checks the CI runs, and fixes what fails.
-4. **It opens one small pull request per task**, marked to merge itself when the CI passes. You
-   can review it before then.
-5. **The pull request merges**, and merging into `main` deploys.
-6. **It looks at production** when the change touched the API, and tells you whether the new
-   commit is live and serving without errors. [After merging](#after-merging) has the details.
-
-!!! tip "How to ask"
-
-    Say what you want to be true when the work is done, not how to code it. "A signed-in user
-    can export their stops as CSV" is better than "add a function that writes CSV". The agent
-    knows the project's conventions. You know what the project is for.
+1. The agent reads `AGENTS.md`, runs `make context` and consults the backend guide and
+   `change-the-api` skill.
+2. It implements a small change, tests both success and failure and regenerates the contract
+   with `make types`. During development `make check-python` gives feedback without external
+   services. Run database tests for the SQL.
+3. It runs `make check`, reviews the diff and returns evidence for each requested behavior.
+   It reports any checks it could not run.
+4. If you grant publication rights, the agent can open a pull request. Merging may deploy to
+   production and needs its own permission. You can give standing permission for a defined
+   class of changes. Require independent review for sensitive changes.
+5. After an authorized deployment, verify the live revision and behavior with read-only access.
+   See [After merging](#after-merging).
 
 ### What you get back
 
@@ -71,20 +53,22 @@ grows longer than Codex reads.
 
 Cursor and other agents read `AGENTS.md` too: it is an open convention.
 
-Codex reads the first 32 KiB of `AGENTS.md` unless a setting says otherwise, and cuts a longer
-file there. With many options on, a project's `AGENTS.md` is longer than that. So the project's
-`.codex/config.toml` raises the limit to 64 KiB (`project_doc_max_bytes`), and `make check` fails
-if the file grows past it. Codex applies that file only in a project you trust: say yes when it
-asks.
+The template checks the size of the initial instructions. Detailed examples live in
+`.agents/guides/` so sessions can fetch only what they need. The generated project's
+`make check` validates the guides, skills, shared instructions and Codex’s default 32 KiB limit.
+Inspect hooks, linked skills and MCP configuration before trusting a checkout.
+[Measured examples](../reference/engineering-review.md#measured-instruction-footprint)
+show how much context the split saves.
 
 The skills a project starts with:
 
 | Skill | The agent uses it to |
 | --- | --- |
 | `change-the-api` | Add or change a route end to end: migration, route, test, schema, typed client, browser test. |
-| `ship-a-change` | Take a change from a branch to production: checks, pull request, merge, the look at Logfire. |
+| `ship-a-change` | Check a change, publish or merge within the agreed permissions and verify an authorized deployment. |
 | `write-an-issue` | Write a task down so that another session can take it with no other context. |
-| `take-the-next-issue` | Pick the next approved issue from the queue and take it to a merged pull request. |
+| `take-the-next-issue` | Select one approved issue under a single coordinator. |
+| `continue-work` | Resume a goal, coordinate independent changes and leave a checkpoint for the next session. |
 | `look-at-production` | Ask Logfire what production is doing. |
 | `fastapi`, `typer`, `logfire-instrumentation` | Follow each library's own advice. These are links to the skills the libraries ship, so they match the versions the project has installed. |
 
@@ -139,7 +123,7 @@ everything it needs. Two parts matter most to you:
 | `standard` | A feature across the API and a screen, or logic with real edge cases. | A high-tier model. |
 | `demanding` | A decision that is expensive to get wrong: security, a new data model, a cross-cutting change. | The most capable model. You review its plan before any code. |
 
-The same checks guard every level. That is what makes a lighter model safe to use.
+Run the same checks at every level. Reassess the risk as the scope becomes clearer.
 
 ### The life of an issue
 
@@ -154,7 +138,7 @@ flowchart TD
     idea -- "you read Done when and approve" --> approved
     approved -- "a session takes it" --> progress
     progress --> pr
-    pr -- "it merges itself" --> done
+    pr -- "authorized merge and verification" --> done
     progress -. "the session has to stop" .-> parked
     parked -. "you answer and take parked off" .-> approved
 ```
@@ -182,72 +166,76 @@ It creates what is missing and changes nothing that exists:
 | It creates | What it means |
 | --- | --- |
 | `level:light`, `level:standard`, `level:demanding` | How much model the issue needs. |
-| `approved` | You approved it: an agent takes it without asking. |
+| `approved` | The owner approved implementation. Publishing and merging have separate permissions. |
 | `parked` | Not now, or a session stopped on it. |
 | `queue`, and the pinned "Queue" issue | The order in which approved issues are taken. |
 
 ### Keep the queue moving while you are away
 
-The template ships no orchestrator. Two ways to work through the queue, both with one prompt,
-"use the take-the-next-issue skill":
+Use one coordinator to select approved issues. A scheduler, a project-level assistant or a
+human can do this. Two readers can take the same issue before either leaves a comment. A
+GitHub label alone cannot prevent that race. Disable the schedule to stop new work.
 
-- **A cloud or background session per issue**, started by hand.
-- **A scheduled session**: your agent's scheduler runs the same prompt every few hours, with the
-  levels it may take.
+For a longer goal, give the coordinator a brief like this.
 
-Run one at a time. Two sessions that both add a migration or change the API collide, and every
-merge is a deploy you want to tell apart. To stop, turn the schedule off, or take `approved` off
-the issues: a session that finds nothing approved ends without doing anything.
+> Finish issue 42 within two hours. Use the existing database and synthetic data. You may open
+> a PR. Leave merging and deployment to me. Use `continue-work`. At each milestone record the
+> branch, tested commit, remaining criteria, checks and next action in that PR. Stop at the
+> budget or when the criteria pass.
 
-The generated project's README, under "Handing work to agents", has this in full.
+Route follow-ups to the same owner. If parallel work is authorized, give independent changes
+separate branches and isolated checkouts. Assign a single writer to migrations, dependency
+locks and the API contract. Rebase or reconcile with the current base, regenerate from Python
+and run the full suite on the combined change. A second session needs access to the branch or
+patch and the latest checkpoint. Local, unpushed edits never travel with a chat summary.
+
+Keep lasting decisions in `notes/`. You can open that folder as an Obsidian vault.
+[Agent memory and long tasks](../reference/engineering-review.md#agent-memory-and-long-tasks)
+explains how this works across providers and machines.
 
 ## What the agent decides, and what it asks
 
-Every session starts from zero, so the project's `AGENTS.md` writes the agreement down.
+`AGENTS.md` records the default agreement. Permissions already granted within scope still apply.
 
 | It decides alone | It asks you first | It stops and reports |
 | --- | --- | --- |
 | The implementation, the names and the layout, within the conventions. | A migration that drops or rewrites data. | After three real attempts at the same failing check. |
 | The tests. | A new cloud service, or anything that costs money. | When the task turns out harder than its level. |
 | Migrations that only add. | A change to sign-in, or to who can read or change whose data. | When it needs something from the middle column and you are not there. |
-| Merging when the checks pass. | Sending data somewhere it did not go before. | |
+| Choosing focused checks during development. | Publishing, merging, deploying or sending data to a new destination. | When the time or cost limit is reached. |
 | | Installing a release that is less than 7 days old. | |
 | | A doubt about the purpose of the task that would be expensive to undo. | |
 
-What it decides alone, it records under "Decisions made" in the pull request, so you can
-disagree afterwards. When it stops, it pushes the branch, writes on the issue what it tried and
-what fails, and labels the issue `parked`. An unfinished branch with that note is a good result.
+Record meaningful choices in the response or pull request. A blocked session leaves a
+checkpoint with the next safe action. If authorized, it updates the issue and marks it `parked`.
 
 ## From a cloud session
 
-An agent can also work from a session that runs in the cloud instead of on your computer. You
-start a task from a phone and come back to a pull request.
+In a trusted checkout, the Claude Code remote hook runs `scripts/cloud-setup.sh`. On a local
+session it does nothing. For Codex or another cloud environment, set this as the setup step.
 
-A cloud machine is not your computer. The project prepares it by itself: when the session
-starts, `scripts/cloud-setup.sh` runs and prints one line with the result. On your computer the
-script does nothing.
+```bash
+bash scripts/cloud-setup.sh --force
+```
 
-| | On your computer | In a cloud session |
-| --- | --- | --- |
-| **PostgreSQL** | PostgreSQL 18 in Docker | The machine's own PostgreSQL, started on the same port. An older version, which is fine for the tests. |
-| **Browser for the tests** | Playwright downloads its Chromium | The Chrome the machine already has |
-| **npm** | Yours | Updated to npm 11, which the project needs |
-| **`make setup`** | You run it | The script runs it |
-| **Pull requests and issues** | `gh pr`, `gh issue` | The same through `gh api`: the session's GitHub access refuses the others |
+A failed setup exits nonzero with `--force`. The Claude hook leaves the session available to
+diagnose the failure. Inspect its result before running checks.
 
-`make check` then means the same there as on your computer.
+| Requirement | Cloud behavior |
+| --- | --- |
+| Bash, Git, Make and uv | A new project runs `make setup`. An existing checkout with locks uses `UV_LOCKED=1 make bootstrap` and preserves generated contracts. |
+| PostgreSQL when selected | Use Docker or provide PostgreSQL server tools on an isolated Linux runner. The script can start a private loopback cluster with disposable data. Reserve the port per environment. |
+| Browser client when selected | Provide Node, npm and Chrome. An old npm gets a user-local fallback. Persist the reported `PATH` and `E2E_CHROME_PATH` for later commands. |
+| Remote operations | Give only the GitHub permissions needed for the assigned work. A local change needs none. Review credentials and environment protection independently of the prompt. |
 
-!!! warning "What a cloud session must never be given"
-
-    No database connection string and no deploy token. A session does not need them, and any
-    command it runs could read them. To let it see production, give it a read-only Logfire key.
-
-The generated project's README, under "Cloud sessions", has the one-time set-up.
+Run `make check` in the resulting environment. Keep production database URLs and deploy keys
+out of coding sessions. For deployment verification, grant read-only telemetry access only
+when required. The generated README covers the one-time setup.
 
 ## After merging
 
-Merging into `main` deploys. A task that touches the API is not done at the merge: it is done
-when production confirms it.
+With continuous deployment configured, merging into `main` triggers a deployment.
+Verify the serving commit before reporting that a release succeeded.
 
 <div class="flow" markdown>
 
@@ -258,7 +246,7 @@ when production confirms it.
 
 </div>
 
-The API sends a trace of every request to Logfire. The agent reaches Logfire through the MCP
+When configured, the API reports request traces to Logfire. The agent reaches Logfire through the MCP
 server the project declares, and the `look-at-production` skill tells it what to ask:
 
 1. Is the new commit live, and clean?

@@ -105,9 +105,9 @@ has the full list.
 
 ### Do I have to review every pull request?
 
-No. A pull request merges itself when the checks pass, and the checks are the same on every
-change. You can review any of them before that. Each one ends with "How to see it": the screen
-and the steps, in a few lines.
+You can explicitly authorize auto-merge for a defined class of low-risk changes after required
+checks pass. Otherwise the agent stops at the local diff or requested PR. For sensitive changes,
+require independent review. An `approved` issue alone does not grant release permission.
 
 ### How do I know a change works in production?
 

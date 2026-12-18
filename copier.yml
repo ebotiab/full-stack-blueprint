@@ -53,7 +53,7 @@ package_name:
   # A package named like a standard-library module (a project called "Calendar", "Email" or
   # "Types") cannot be imported, since the standard library comes first on sys.path, and ruff sorts
   # its imports as standard library. Validators are Jinja and cannot import Python, so `stdlib`
-  # below lists Python 3.14's top-level modules. When the generated project moves to a new Python,
+  # below lists Python 3.15's top-level modules. When the generated project moves to a new Python,
   # regenerate the list with:
   #   python3.X -c "import sys; print(*sorted(m for m in sys.stdlib_module_names if m.islower() and m[0] != '_'))"
   validator: >-
@@ -67,9 +67,9 @@ package_name:
     itertools json keyword linecache locale logging lzma mailbox marshal math mimetypes mmap
     modulefinder msvcrt multiprocessing netrc nt ntpath nturl2path numbers opcode operator optparse
     os pathlib pdb pickle pickletools pkgutil platform plistlib poplib posix posixpath pprint
-    profile pstats pty pwd py_compile pyclbr pydoc pydoc_data pyexpat queue quopri random re
+    profile profiling pstats pty pwd py_compile pyclbr pydoc pydoc_data pyexpat queue quopri random re
     readline reprlib resource rlcompleter runpy sched secrets select selectors shelve shlex shutil
-    signal site smtplib socket socketserver sqlite3 sre_compile sre_constants sre_parse ssl stat
+    signal site smtplib socket socketserver sqlite3 ssl stat
     statistics string stringprep struct subprocess symtable sys sysconfig syslog tabnanny tarfile
     tempfile termios textwrap this threading time timeit tkinter token tokenize tomllib trace
     traceback tracemalloc tty turtle turtledemo types typing unicodedata unittest urllib uuid venv
@@ -98,13 +98,6 @@ env_prefix:
   validator: >-
     {% if not (env_prefix | regex_search('^[A-Z][A-Z0-9_]*_$')) %}Use uppercase letters, digits
     and underscores, ending with an underscore.{% endif %}
-
-description:
-  type: str
-  help: One-sentence description, used in pyproject.toml, the API docs and the README.
-  default: A FastAPI API with a React visor.
-  validator: >-
-    {% if description | regex_search('[\x00-\x1f\x7f]') %}Use a single line of text for the description.{% endif %}
 
 github_repo:
   type: str
@@ -140,6 +133,13 @@ with_frontend:
   type: bool
   help: Include the visor (Vite + React + TypeScript in frontend/) that calls the API through a typed client.
   default: true
+
+description:
+  type: str
+  help: One-sentence description, used in pyproject.toml, the API docs and the README.
+  default: "{{ 'A FastAPI API with a React visor.' if with_frontend else 'A Python API built with FastAPI.' }}"
+  validator: >-
+    {% if description | regex_search('[\x00-\x1f\x7f]') %}Use a single line of text for the description.{% endif %}
 
 with_database:
   type: bool
@@ -274,8 +274,8 @@ logfire_region:
 
 # Where the API runs in production. Render is the default: Docker image, Frankfurt region,
 # migrations at start-up on the free plan. FastAPI Cloud becomes the default when it offers all of:
-# an EU region, a Dockerfile or a pre-start command, rollbacks out of "coming soon", and active
-# usage-based billing. When that happens, change `default: render` to `default: fastapi_cloud`
+# a verified EU region, a Dockerfile or a pre-start command, and available rollbacks. Usage
+# pricing is published. When ready, change `default: render` to `default: fastapi_cloud`
 # below (one line) and update "Defaults and versions that will change" in
 # docs/reference/options.md.
 api_deploy:

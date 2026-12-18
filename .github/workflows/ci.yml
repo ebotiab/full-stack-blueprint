@@ -1,7 +1,6 @@
 # The template's own CI: generate projects and run their checks.
 #
-# Testing every combination of options would be 2 × 2 × 2 × 4 = 32 projects. Instead the matrix
-# below covers every value of every option at least once, plus the combinations with their own
+# The matrix covers every value of every option at least once, plus the combinations with their own
 # code paths (Vercel with a database). Each job generates a project with
 # scripts/check-combination.sh, which runs the project's own `make setup` and `make check`:
 # formatting, lint, types, pytest against PostgreSQL (docker compose), Vitest, build, Playwright.
@@ -37,6 +36,9 @@ jobs:
         include:
           - name: defaults (render, ty, visor, database)
             data: ""
+          - name: Python only, anonymous agent disabled by default
+            check_image: true
+            data: --data with_frontend=false --data with_database=false --data agent=pydantic_ai
           # Keep the protected check and the original Pyright profile for existing projects.
           - name: defaults (render, pyright, visor, database)
             data: --data type_checker=pyright
@@ -91,7 +93,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
@@ -99,6 +101,24 @@ jobs:
         run: uv tool install "copier==9.19.1"
       - name: Generate and check
         run: scripts/check-combination.sh "$RUNNER_TEMP/project" ${{ matrix.data }}
+      - name: Start the production API as the image user
+        if: matrix.check_image == true
+        run: |
+          # Cloud workspaces can create private source files. Reproduce that without
+          # changing the project or exposing the runner's credentials to the image.
+          mkdir "$RUNNER_TEMP/image"
+          git -C "$RUNNER_TEMP/project" archive HEAD:backend | (umask 077; tar -x -C "$RUNNER_TEMP/image")
+          image=$(docker build --quiet "$RUNNER_TEMP/image")
+          docker run --rm --network none -i "$image" python - <<'PY'
+          import os
+          from fastapi.testclient import TestClient
+          from my_project.api.main import app
+
+          assert os.geteuid() != 0
+          with TestClient(app) as client:
+              assert client.get("/api/healthz").json()["status"] == "ok"
+              assert client.post("/api/agent", json={"question": "Hello"}).status_code == 503
+          PY
 
   # A cloud coding session has no running Docker, a Node with an older npm, and cannot download
   # Playwright's browser. This job makes a runner look like one (Docker stopped, Node 22, the
@@ -115,7 +135,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -140,7 +160,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - name: Copier
         run: uv tool install "copier==9.19.1"
       - name: Check custom package names and project metadata

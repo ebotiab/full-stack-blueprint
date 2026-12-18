@@ -6,12 +6,14 @@ The map of a project generated with the defaults. Here it is called `my-app`.
 
 ```text
 my-app/
-├── AGENTS.md              instructions for coding agents (CLAUDE.md points here)
+├── AGENTS.md              entry point for coding agents (CLAUDE.md imports it)
+├── .agents/guides/        task-specific backend, frontend and operations notes
+├── notes/                 durable project decisions in Markdown
 ├── README.md              the same ground, for people
 ├── Makefile               setup · dev · check · fmt · types · migrate …
 ├── project.mk             the project's own make targets; updates never touch it
 ├── .agents/skills/        agent skills: change the API, ship a change, write an issue, take
-│                          the next issue, look at production, and links to the skills
+│                          the next issue, continue work, inspect production, and the skills
 │                          FastAPI, Typer and Logfire ship in their packages
 ├── .mcp.json, .codex/     Logfire's MCP server, declared for Claude Code and Codex
 ├── .claude/               the skills again (a link) and the hook that prepares a cloud session
@@ -65,7 +67,7 @@ address, and `App.tsx` is the table of screens.
 
 | Part | Where | What it has |
 | --- | --- | --- |
-| **API** | `backend/` | Python 3.14 with uv, FastAPI, asyncpg without an ORM, a small SQL migration runner, pydantic-settings, a Typer CLI, Logfire, pytest against a real PostgreSQL, ruff, and pyright or ty. |
+| **API** | `backend/` | Python 3.15 with uv, FastAPI, asyncpg without an ORM, a small SQL migration runner, pydantic-settings, a Typer CLI, Logfire, pytest against a real PostgreSQL, ruff, and pyright or ty. |
 | **Visor** *(optional)* | `frontend/` | Vite 8, React 19, TypeScript 7, Tailwind CSS 4 or plain CSS, a client typed from the API's schema, oxlint, oxfmt, Vitest, Playwright, browser errors sent to Logfire, and Vercel Web Analytics. With `visor=app`, also React Router 8 and TanStack Query 5, with hooks typed from the same schema. |
 | **Database** *(optional)* | `docker-compose.yml` | PostgreSQL 18 in Docker for development. Neon in production. |
 | **Deploy** | `render.yaml` and others | The API on Render (default), FastAPI Cloud, Railway or Vercel. The visor on Vercel. Only the chosen target's files are generated, in an EU region wherever the platform has one. |
@@ -87,7 +89,7 @@ address, and `App.tsx` is the table of screens.
 
 - **`AGENTS.md`**: the layout, the commands and the way of working.
 - **Skills** for the usual tasks: changing the API, shipping a change, writing an issue, taking
-  the next approved one, looking at production.
+  the next approved one, resuming a task and looking at production.
 - **An issue form** (`.github/ISSUE_TEMPLATE/task.yml`), and **the labels and the queue** that
   `make github-setup` creates on GitHub.
 - **Logfire's MCP server**, declared for Claude Code and Codex, so the agent can ask what
@@ -104,6 +106,9 @@ Every task has one `make` target. None asks for input, and each ends with a reli
 
 | Command | What it does |
 | --- | --- |
+| `make context` | Reports the branch, revision, package, local database name if present and changed paths. |
+| `make bootstrap` | Prepares dependencies and local services, leaving generated contracts untouched. |
+| `make check-python` | Runs Ruff, the selected checker and pytest without the database fixtures. |
 | `make doctor` | Checks the tools and says how to fix what is missing. |
 | `make setup` | Installs dependencies, starts PostgreSQL, migrates and generates the API schema and types. Safe to repeat. |
 | `make dev` | Runs the API on :8000 and the visor on :5173. Both reload when you save. |

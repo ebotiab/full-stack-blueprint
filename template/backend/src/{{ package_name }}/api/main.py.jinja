@@ -33,7 +33,7 @@ from ..agent import routes as agent_routes
 from ..auth import routes as auth_routes
 {%- endif %}
 {%- if with_database %}
-from ..db.migrate import migrate
+from ..db.migrate import migrate, migration_dsn
 from ..db.pool import Database, connect
 {%- endif %}
 {%- if jobs == 'postgres' %}
@@ -51,7 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     settings = get_settings()
     database: Database = app.state.database
     if settings.migrate_on_start:
-        async with connect(settings.database_url) as conn:
+        async with connect(migration_dsn(settings.database_url)) as conn:
             applied = await migrate(conn)
         logfire.info("migrations applied at start-up: {applied}", applied=applied)
     await database.pool()
@@ -131,6 +131,8 @@ def create_app() -> FastAPI:
         min_size=settings.db_pool_min_size,
         max_size=settings.db_pool_max_size,
     )
+{%- elif with_frontend and visor == 'app' %}
+    app.state.messages = routes.initial_messages()
 {%- endif %}
     instrument_api(app)
 {%- if with_frontend and api_deploy != 'vercel' %}

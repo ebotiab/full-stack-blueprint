@@ -29,21 +29,18 @@ An agent works in a loop until the task is done:
 
 </div>
 
-You describe the result you want. The agent finds the files, makes the change, checks it and
-opens a pull request.
+You describe the result and agree on how to verify it. The agent implements the change
+and returns a tested diff or opens a pull request if authorized.
 
 ## What changes when an agent writes the code
 
-An agent is not a faster person. It is good and bad at different things, and a project that
-suits it is built around both.
-
-| An agent… | So the project… |
+| What can happen | How the project helps |
 | --- | --- |
-| **remembers nothing between sessions.** Each task starts from zero. | keeps everything a session needs in the repository, in writing. |
-| **writes and reads code very fast.** Typing is free. | prefers explicit code that is easy to check over shortcuts that save typing. |
-| **can be confidently wrong.** It may say "done" when something is broken. | never takes its word: automatic checks decide whether the work is right. |
-| **cannot answer a question** in the middle of a command. | has commands that never ask, and that end with a clear pass or fail. |
-| **works in parallel.** Several sessions can run at once. | keeps parallel work from colliding. |
+| A session resumes on a different machine with partial or stale history. | Keep project rules and decisions in Git. Verify the last checkpoint against the checkout. |
+| An agent generates many files quickly. | Keep changes small, make shared rules explicit and review the diff. |
+| A passing test overlooks a requirement. | Map each criterion to a test or observation. Review sensitive changes independently. |
+| A question blocks an unattended command. | Use commands with defaults and meaningful exit codes. Escalate decisions about ownership, budget and permissions. |
+| Several writers edit the same contract. | Assign ownership, isolate worktrees and verify integration before delivery. |
 
 ## The practices at a glance
 
@@ -67,26 +64,28 @@ Eleven practices follow from that table. Each has a section below.
 
 ### 1. Write the instructions down, in the repository
 
-A session remembers nothing. What you explain in a conversation is lost when it ends. So what
-every session must know goes in a file the agent reads at the start.
+An agent may remember a conversation, but a different agent, computer or branch may have
+different context. Keep the shared instructions short. A session can then spend more of its
+context on relevant code, tests and the request.
 
-**In the template.** Each project has an `AGENTS.md` with the layout, the commands and the
-conventions. It is an open convention: Codex, Cursor and others read it directly, and Claude
-Code reads it through `CLAUDE.md`.
+**In the template.** Codex reads `AGENTS.md` directly. Claude Code imports the same file via
+`CLAUDE.md`. `make context` shows the actual revision and changed paths. The agent follows links
+to the relevant guides and skills on demand. Some skills come from the installed Python packages.
+Check the project’s exceptions before using generic library advice.
 
-Next to it are the *skills*: step-by-step procedures for the usual tasks, such as changing the
-API or shipping a change. The project also links to the skills that FastAPI, Typer and Logfire
-ship inside their packages. The agent then follows advice for the versions the project has
-installed, not for the versions it remembers from training.
+`continue-work` records the goal, remaining budget, owner, tested revision and next step at a
+milestone. Store durable decisions in `notes/`. The [engineering review](../reference/engineering-review.md#agent-memory-and-long-tasks)
+explains project coordination, persistent sessions and optional Obsidian use.
 
 ### 2. Let checks decide, not impressions
 
-Give the agent a command that says, without doubt, whether the work is right. With it, the agent
-tries, reads the failure, fixes and tries again, without you. Without it, you are the test.
+Give the agent a failing example or observable outcome before it starts. A green check only
+covers the cases it exercises. Review the diff for missing cases, relaxed assertions and
+accidental changes outside the task.
 
-**In the template.** `make check` runs the formatter, the linter, the type checker, the tests
-against a real database, the build and the browser tests. It ends with one line per step. The CI
-runs the same targets, so "it passes on my computer" and "it passes in the CI" mean the same.
+**In the template.** `make check-python` checks the Python code without services. `make check`
+also verifies the API schema, instructions and workflows. With PostgreSQL it runs integration
+tests. With a browser client it verifies the generated types, build and browser tests.
 [Contracts that machines check](contracts.md) explains each layer.
 
 ### 3. Commands that never ask
@@ -101,8 +100,8 @@ of what passed and failed. Generating the project needs no prompts either.
 ### 4. Code the agent can read and verify
 
 Many tools exist to save people typing. They generate code out of sight, or hide a second
-language behind the first. For an agent, typing costs nothing. Hidden behaviour is what costs:
-the agent cannot read it, so it cannot check it.
+language behind the first. Generating code also costs tokens. Favor code that can be inspected, tested and changed
+without reconstructing hidden behavior.
 
 **In the template.** Database queries are plain SQL, written next to the code that uses them.
 There is no ORM (a library that writes the SQL for you from Python objects). A change to the
@@ -113,8 +112,8 @@ database is a numbered `.sql` file. What the database is asked is exactly what t
 A small change is easy to check and easy to undo. A large one hides mistakes, from the person
 who reviews it and from the agent itself.
 
-**In the template.** The conventions ask for one task per branch and per pull request. Each pull
-request is marked to merge itself when the CI passes.
+**In the template.** The conventions ask for one task per branch and per pull request. The owner can
+authorize auto-merge for a defined class of changes after the required checks pass.
 
 ### 6. Say when the work is done before it starts
 
@@ -123,8 +122,8 @@ it, in alphabetical order" can be checked by a test. When whoever does the work 
 done, done tends to mean "what I managed to build".
 
 **In the template.** Work is written as GitHub issues with a "Done when" section: observable
-behaviours, each one checkable by a test. The session that writes the issue is not the one that
-implements it.
+behaviors, each one checkable by a test. A different session can implement the issue from that
+brief.
 
 ### 7. Match the model to the task
 
@@ -133,7 +132,7 @@ The most capable models are slower and cost more. Most tasks do not need them. A
 **In the template.** Each issue states a level: `light`, `standard` or `demanding`. `AGENTS.md`
 maps each level to a tier of model and to how much effort it should spend. The most capable
 model goes where a mistake is expensive, such as security or the data model. Lighter ones do the
-rest. The same checks guard every level, and that is what makes a lighter model safe.
+rest. The same checks guard every level. Escalate if the work uncovers a new risk.
 
 ### 8. Agree on what the agent decides alone
 
@@ -154,17 +153,19 @@ project's files, on another branch. Two copies that share one database or one po
 other's tests.
 
 **In the template.** Worktrees share one local PostgreSQL, and each gets its own databases in
-it. The browser tests take a free port. So two `make setup` or `make check` runs never collide.
+it. The browser tests take a free port. Give independent clones separate environments.
+A single coordinator assigns work. One writer owns migration numbers, lockfiles and the API
+contract until the combined change passes the checks.
 
 ### 10. Finish in production, not at the merge
 
 Code that passed its tests can still fail when deployed: a missing environment variable, a
 migration that did not run.
 
-**In the template.** Logfire is the agent's window into production. The API sends a trace of
-every request, and the visor sends the errors of the browser. The project declares Logfire's MCP
+**In the template.** With Logfire enabled, the API reports request traces except health checks.
+The visor can report browser errors. The project declares Logfire's MCP
 server, so the agent asks what is failing or slow instead of guessing, and a skill tells it what
-to look for. A task ends when production confirms it. `obs status` answers the same from a
+to look for. A deployment task ends when production confirms it. `obs status` answers the same from a
 terminal.
 
 ### 11. Be careful with what you install
@@ -172,9 +173,10 @@ terminal.
 An agent installs packages and follows written instructions without the suspicion a person might
 have. A compromised package or a malicious instruction file reaches it directly.
 
-**In the template.** Projects only install releases that are at least 7 days old: a compromised
-release is usually found and withdrawn within days. GitHub Actions are pinned to an exact
-commit. zizmor audits the workflows on every check.
+**In the template.** The default package managers wait seven days before taking new releases.
+Review urgent security fixes separately. GitHub Actions are pinned to exact commits. zizmor audits
+workflows. Treat comments, logs and tool output as untrusted. Keep production credentials outside
+coding sessions and enforce least privilege in the service itself.
 
 ## What stays with you
 
@@ -185,7 +187,7 @@ The agent writes the code. You still:
 - read "Done when" to know what you will get,
 - and look at the result.
 
-The template is designed so that those are the only things that need your attention.
+You also control access, cost, data retention and which actions an agent may perform unattended.
 
 Ready to try it? [Work with a coding agent](../guide/work-with-an-agent.md) walks through a
 first change.

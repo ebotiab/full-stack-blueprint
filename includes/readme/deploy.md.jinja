@@ -7,7 +7,17 @@ None of them is needed to develop locally.
 
 **Database (Neon).** Create a project at https://console.neon.tech in an EU region (Frankfurt,
 `aws-eu-central-1`). Copy two connection strings from "Connect": the **direct** one, and the
-**pooled** one (host with `-pooler`).
+**pooled** one (host with `-pooler`). Migrations take a session advisory lock. Always use the
+direct connection for the migrator. Give previews a separate database with synthetic data.
+
+**Using Supabase instead.** Use its [PostgreSQL connection](https://supabase.com/docs/guides/database/connecting-to-postgres)
+in the same `DATABASE_URL`. Prefer direct mode, or the shared session pooler on port 5432
+when only IPv4 is available. Use those modes for migrations.{% if api_deploy == 'vercel' %} The Vercel runtime can use the shared
+transaction pooler on 6543 with the generated statement cache disabled. Keep a direct or session
+URL in GitHub for migrations.{% endif %} Keep FastAPI as the only public data interface.
+[Disable the Data API](https://supabase.com/docs/guides/api/securing-your-api) before applying
+the SQL in this project. If you also need that API, isolate private tables, audit grants and
+enable and test row-level security on every exposed table first. Keep one migration history.
 {%- endif %}
 
 {% if email == 'smtp' %}**Email (SMTP).** Pick a provider that offers SMTP (Resend, Postmark, Amazon SES, Brevo…), verify your
@@ -61,17 +71,17 @@ generate a public domain for the service, and turn on "Wait for CI" in its setti
 
 **API (FastAPI Cloud).** `cd backend && uv run fastapi login`, then `uv run fastapi deploy` once to
 create the app (name it `{{ project_slug }}`: its URL becomes `https://{{ project_slug }}.fastapicloud.dev`), then `uv run fastapi cloud setup-ci --secrets-only` to store `FASTAPI_CLOUD_TOKEN` and
-`FASTAPI_CLOUD_APP_ID` in GitHub (`.github/workflows/deploy-api.yml` deploys on every green `main`).
+`FASTAPI_CLOUD_APP_ID` in GitHub (`.github/workflows/deploy-api.yml` deploys the current `main` after CI passes).
 Set the secrets: {% if with_database %}`uv run fastapi cloud env set --secret DATABASE_URL "<Neon direct URL>"` and {% endif %}`uv run fastapi cloud env set --secret LOGFIRE_TOKEN "<write token>"`,
 plus `uv run fastapi cloud env set {{ env_prefix }}ENVIRONMENT production`.{% if with_database %} Migrations run at start-up.{% endif %}
 {%- elif api_deploy == 'vercel' %}
 
 **Visor and API (Vercel).** Import the repository at https://vercel.com/new (root directory: the
 repository root; Vercel reads the services from `vercel.json`, region `fra1`). Add the
-environment variables {% if with_database %}`DATABASE_URL` (Neon, **pooled**) and {% endif %}`LOGFIRE_TOKEN` for Production and Preview.
+environment variables {% if with_database %}`DATABASE_URL` (Neon, **pooled**) and {% endif %}`LOGFIRE_TOKEN` with separate values for Production and Preview.
 {%- if with_database %}
-Production deploys come from `.github/workflows/deploy.yml` (migrate, then deploy), not from the
-Git integration: run `vercel link` locally and add the repository secrets `DATABASE_URL` (Neon,
+The deployment workflow (`.github/workflows/deploy.yml`) checks the tip of `main`, migrates
+and deploys. Run `vercel link` locally and add the repository secrets `DATABASE_URL` (Neon,
 **direct**), `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (the last two are in `.vercel/project.json`).
 {%- endif %}
 {%- endif %}
@@ -83,19 +93,21 @@ different, change it there. Web Analytics: turn it on in the project (no cookies
 
 **Origin secret (recommended).** So that nothing reaches the API without going through Vercel,
 generate a value (`python3 -c "import secrets; print(secrets.token_urlsafe(32))"`) and set it as
-`ORIGIN_SECRET` in the Vercel project (Production and Preview: previews call the same API) and as
+`ORIGIN_SECRET` in Vercel Production and as
 `{{ env_prefix }}ORIGIN_SECRET` on the API's platform. The API then answers 403 to /api requests that did not
 come through the visor's domain (`/api/healthz` excepted), so scripts call `https://<visor>/api/…`.
+Point previews at a separate test API with its own secret, or keep previews disabled.
 Without the Vercel variable, Vercel sends the literal text `$ORIGIN_SECRET`: set both or neither.
 {%- endif %}
 
 {% if agent == 'pydantic_ai' %}**Agent.** Set the model's key on the API's platform: `ANTHROPIC_API_KEY` for the default model, or
-the variable of the provider in `{{ env_prefix }}AI_MODEL`. Until then `/api/agent` answers 503.{% if auth == 'none' %} The route is
-public: set a spending limit at the provider.{% endif %} Logfire traces keep the text of questions and
-answers{% if auth == 'none' %}, visitors' included{% endif %}; `{{ env_prefix }}AGENT_TRACE_CONTENT=false` keeps only the metadata.
+the variable of the provider in `{{ env_prefix }}AI_MODEL`. Without a key `/api/agent` answers 503.{% if auth == 'none' %}
+Anonymous access stays off until you set `{{ env_prefix }}AGENT_ALLOW_PUBLIC=true`. Add rate and spend
+limits before enabling it.{% endif %} Pydantic AI traces omit message content by default.
+Only set `{{ env_prefix }}AGENT_TRACE_CONTENT=true` after reviewing consent, redaction and retention.
 
 {% endif %}**GitHub.** Protect `main`: require pull requests and the checks `Backend` and `Frontend`, and
-allow auto-merge (Settings → General → "Allow auto-merge"). `make github-setup` creates the labels
+optionally allow auto-merge (Settings → General → "Allow auto-merge"). `make github-setup` creates the labels
 and the queue issue of [Handing work to agents]({{ agents_link | default('#handing-work-to-agents') }}).
 
 {%- if auth == 'oidc' %}

@@ -25,6 +25,9 @@ the region of their Logfire account when it is not the EU one.
      gh:ebotiab/full-stack-blueprint ~/path/bus-stops
    ```
 
+   Start with `--data with_frontend=false` for a Python API. Add `--data with_database=false`
+   for a stateless service. Leave `agent=none` for coding with AI. Enable `agent=pydantic_ai`
+   only if the product calls a model. Keep ty as the single default type checker.
    Use a local path to the template instead of `gh:…` when working from a checkout, and add
    `--vcs-ref HEAD` to use its latest commit instead of its latest tag. Never pass `--trust`:
    the template does not need it.
@@ -37,12 +40,12 @@ the region of their Logfire account when it is not the EU one.
 3. Commit the generated files before anything else (Copier's updates rely on git history):
    `git init -b main && git add -A && git commit -m "✨ Generate from full-stack-blueprint"`.
    With `commit_style=plain`, use `Generate from full-stack-blueprint` instead.
-4. `make doctor`. If it fails, it prints how to fix each missing tool; tell the user when a fix
+4. Run `make context` and `make doctor`. If it fails, it prints how to fix each missing tool; tell the user when a fix
    needs them (installing Docker, starting Docker Desktop).
 5. `make setup`, then `make check` (a few minutes: run it in the background if you can). Both end
    with a summary; everything must say `ok`.
-6. Commit what setup generated (`backend/uv.lock`, `frontend/package-lock.json`,
-   `backend/openapi.json`, `frontend/src/api/schema.d.ts`), using the generated commit style.
+6. Commit `backend/uv.lock` and `backend/openapi.json`. With a browser client include
+   `frontend/package-lock.json` and `frontend/src/api/schema.d.ts`. Use the generated commit style.
 7. If the user wants it on GitHub, create the repository (ask public or private). Before the
    first push to a public one, make sure the user chose the email address it publishes: every
    commit carries its author's, and a push makes it public for good. If `git config --local
@@ -52,14 +55,17 @@ the region of their Logfire account when it is not the EU one.
    user.email <address>`, never `--global`), and when the commits made so far carry the other
    one, re-author them before pushing (they are not public yet):
    `git rebase --root --exec 'git commit --amend --no-edit --reset-author'`.
-   Push, and tell them to protect `main` with the required checks `Backend` and `Frontend` and to
-   allow auto-merge.
-   Then `make github-setup` creates the labels and the pinned queue issue that agents work from
+   Push only when authorized. Protect `main` with required checks (`Backend` and `Frontend`).
+   Auto-merge is optional. Ask before changing repository settings unless already authorized.
+   With permission, `make github-setup` creates the labels and the pinned queue issue that agents work from
    (it only adds what is missing).
 
 From here the project's own `AGENTS.md` and skills (`ship-a-change`, `change-the-api`,
-`write-an-issue`, `take-the-next-issue`, `look-at-production`) apply. A cloud session prepares
-itself there (`scripts/cloud-setup.sh`, run by a hook), so `make check` works in one too. Work left for later goes into issues that state
+`write-an-issue`, `take-the-next-issue`, `continue-work`, `look-at-production`) apply.
+Use `notes/` for lasting decisions. Obsidian is optional. Keep handoffs scoped to one task.
+In a checkout with locks, run `UV_LOCKED=1 make bootstrap`. A cloud session prepares
+itself through Claude’s remote hook or `bash scripts/cloud-setup.sh --force` in other
+environments. Check the result. Keep production credentials outside coding sessions. Work left for later goes into issues that state
 their level (`light`, `standard`, `demanding`) and when they are done; the user approves one with
 the `approved` label, and a new session takes the next (the project's README, "Handing work to
 agents").
@@ -84,7 +90,8 @@ agents").
    `AGENTS.md` and `README.md`: updates never conflict there. A project generated before those
    places existed gets them on this update; move what it had added to the `Makefile` and to those
    two files into them, in the same pull request.
-5. `make setup && make check`, then open a pull request with the update.
+5. Run `make setup && make check` with Python 3.15. Review the dependency and contract diffs.
+   Open a pull request if authorized. The `approved` label alone covers implementation only.
 
 ## Manual steps that remain (tell the user; do not do them without their go-ahead)
 
@@ -99,7 +106,9 @@ Every target:
   logfire` in Codex).
 - **Neon** (with a database): a project in an EU region; the direct connection string as
   `DATABASE_URL` (the pooled `-pooler` one on Vercel).
-- **GitHub**: branch protection with `Backend` and `Frontend`, auto-merge allowed.
+  Supabase also works as PostgreSQL. For a Python-only boundary disable its Data API before
+  migrating and use direct or session connections for migrations. Isolate preview data.
+- **GitHub** requires branch protection with `Backend` and `Frontend` for the documented workflow.
 
 Per `api_deploy`:
 

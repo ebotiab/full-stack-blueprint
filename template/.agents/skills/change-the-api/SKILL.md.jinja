@@ -7,7 +7,9 @@ description: >-
 # Change the API
 
 The contract between the API and its clients is `backend/openapi.json`, generated from the code.
-Work outward from the database to the visor, so each layer is typed by the one before it.
+Read `.agents/guides/backend.md`{% if with_frontend %} and `.agents/guides/frontend.md`{% endif %}. Test the intended
+behavior first. Register each new feature’s router in `api/main.py`. Share reusable application
+logic between HTTP and CLI{% if jobs == 'postgres' %} or job{% endif %} entry points through typed functions.
 {%- if with_database %}
 
 1. **Schema.** If the data changes, add `backend/src/{{ package_name }}/db/migrations/NNNN_short_name.sql`
@@ -42,8 +44,8 @@ Work outward from the database to the visor, so each layer is typed by the one b
 
    For one value, `await fetch_value(conn, int, "INSERT … RETURNING id", …)` returns an `int`.
 {%- endif %}
-{%- if auth == 'sessions' %}
-   A route for signed-in callers takes `user: CurrentUser` (or `AdminUser`) from `auth/deps.py`;
+{%- if auth != 'none' %}
+   A route for signed-in callers takes `user: CurrentUser`{% if auth == 'sessions' %} (or `AdminUser`){% endif %} from `auth/deps.py`;
    a route that changes state is never a GET.
 {%- endif %}
 {{ n + 1 }}. **Test.** A pytest test in `backend/tests/` for the new behaviour, including its error cases.
@@ -79,9 +81,12 @@ The project starts with an example, `/api/messages` (list, add, read one){% if w
 `messages` table{% else %}, kept in memory{% endif %}, and its two screens. Replace it with the first real feature in one pull
 request, in this order:
 
-1. **Routes.** In `backend/src/{{ package_name }}/api/routes.py`, delete `Message`, `NewMessage`{% if not with_database %}, `MESSAGES`{% endif %} and
+1. **Routes.** In `backend/src/{{ package_name }}/api/routes.py`, delete `Message`, `NewMessage`{% if not with_database %}, `initial_messages`, `message_store`, `MessagesDep`{% endif %} and
    the three `/messages` routes; keep `/api/healthz`, which the platform calls. Delete
    `backend/tests/test_messages.py`, the example's only tests.
+{%- if not with_database %}
+   Remove the assignment to `app.state.messages` from `api/main.py` too.
+{%- endif %}
 {%- else -%}
 The project starts with an example, `GET /api/messages`{% if with_database %}, backed by a `messages` table{% endif %}{% if with_frontend %}, and
 the screen that lists it{% endif %}. Replace it with the first real feature in one pull request, in this
@@ -92,7 +97,7 @@ order:
    only tests.
 {%- endif %}
 {%- if with_database %}
-2. **Table.** A new migration, `NNNN_drop_messages.sql` with `DROP TABLE messages;`. Never edit
+2. **Table.** Only after confirming the data can be removed and obtaining approval, add `NNNN_drop_messages.sql` with `DROP TABLE messages;`. Never edit
    `0001_initial.sql`: it is applied wherever the project runs.
 {%- endif %}
 {%- set m = 3 if with_database else 2 %}

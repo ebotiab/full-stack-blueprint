@@ -9,7 +9,7 @@ name: {{ project_slug }}
 services:
   postgres:
     image: postgres:18-alpine
-    container_name: {{ project_slug }}-postgres
+    container_name: ${COMPOSE_PROJECT_NAME:-{{ project_slug }}}-postgres
     environment:
       POSTGRES_USER: {{ package_name }}
       POSTGRES_PASSWORD: {{ package_name }}
@@ -23,8 +23,9 @@ services:
     # major starts empty and `make setup` migrates it. `docker volume ls` lists the old ones.
     volumes:
       - postgres18:/var/lib/postgresql
+    # The temporary server during initdb also accepts socket connections. Wait for TCP.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U {{ package_name }} -d {{ package_name }}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U {{ package_name }} -d {{ package_name }}"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -34,7 +35,7 @@ services:
   # http://localhost:8025. Nothing leaves the machine.
   mailpit:
     image: axllent/mailpit:v1.33
-    container_name: {{ project_slug }}-mailpit
+    container_name: ${COMPOSE_PROJECT_NAME:-{{ project_slug }}}-mailpit
     ports:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"

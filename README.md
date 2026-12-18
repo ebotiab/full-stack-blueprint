@@ -2,7 +2,7 @@
 
 # full-stack-blueprint
 
-**A Python + React web project, ready in minutes and built for coding agents.**
+**A Python web API, optional React client and a workflow for coding agents.**
 
 FastAPI · PostgreSQL · React · TypeScript, with tests, CI and deploy config included.
 
@@ -28,16 +28,44 @@ FastAPI · PostgreSQL · React · TypeScript, with tests, CI and deploy config i
 
 | Part | What you get |
 | --- | --- |
-| 🐍 **API** | FastAPI on Python 3.14, plain SQL with asyncpg, SQL migrations and a small CLI |
+| 🐍 **API** | FastAPI on Python 3.15, plain SQL with asyncpg, SQL migrations and a small CLI |
 | ⚛️ **Visor** *(optional)* | React 19, Vite and TypeScript, with a client typed from the API |
-| 🐘 **Database** *(optional)* | PostgreSQL 18 in Docker on your computer, Neon in production |
+| 🐘 **Database** *(optional)* | Local PostgreSQL 18, Neon by default in production or a compatible service such as Supabase |
 | ✅ **Checks** | Format, lint, types, tests against a real database and browser tests, all in one `make check` |
 | 🚀 **Deploy** | Render (default), FastAPI Cloud, Railway or Vercel for the API; Vercel for the visor |
 | 🤖 **Agents** | An `AGENTS.md`, skills and commands that never ask, for Claude Code, Codex, Cursor… |
 
+## Why start here when an agent writes the code?
+
+Give the agent the first feature and its acceptance criteria. The project already knows how to
+install dependencies, test a real database, regenerate the API contract and check a pull request.
+A new session can run `make context`, follow `AGENTS.md` and resume from a short checkpoint.
+Use `make check-python` while iterating and `make check` for the full result.
+
+For an API alone, use the following command after installing Copier. Add `--data with_database=false`
+for a stateless service. That combination needs neither Docker nor Node locally.
+
+```bash
+copier copy --defaults --data project_name="Bus Stops" --data with_frontend=false \
+  gh:ebotiab/full-stack-blueprint bus-stops
+```
+
+To test local changes before a release, run this from the template checkout.
+
+```bash
+copier copy --defaults --vcs-ref HEAD --data project_name="Bus Stops" \
+  --data with_frontend=false . ../bus-stops
+```
+
+Leave `agent=none` when AI is only writing the software. Choose `pydantic_ai` when the **product**
+calls a model. For a script or library, a small Python package is usually enough.
+In the default project the initial instructions went from 6,862 to 1,980 tokens with
+`o200k_base`. Total usage depends on the task. The [engineering review](docs/reference/engineering-review.md)
+covers the measurement, alternatives, database providers and the remaining production checks.
+
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/), [Node 26](https://nodejs.org) and
+For the defaults, you need [uv](https://docs.astral.sh/uv/), [Node 26](https://nodejs.org) and
 [Docker Desktop](https://docs.docker.com/get-docker/) running. First time setting up a computer?
 Follow the [step-by-step guide](https://ebotiab.github.io/full-stack-blueprint/guide/step-by-step/) instead.
 
@@ -81,27 +109,26 @@ How a change reaches production:
 flowchart LR
     ask["You ask<br/>for a change"] --> agent["The agent writes code<br/>and tests, then runs<br/>make check"]
     agent --> pr["Pull request:<br/>CI runs the<br/>same checks"]
-    pr --> deploy["Auto-merge<br/>into main,<br/>then deploy"]
+    pr --> deploy["Authorized merge<br/>into main,<br/>then deploy"]
     deploy --> obs["obs status<br/>confirms it<br/>in Logfire"]
 ```
 
 ## Built for development with coding agents
 
-You direct, the AI works. Every choice follows from that:
-code an agent can read and verify beats abstraction that saves a person typing, and every check
-gives a clear verdict the agent can act on without asking.
+Tell the agent what must be true, how to check it and whether it may publish or merge.
+An example for a first task follows.
+
+> Replace the sample messages with bus stops. Return 422 for a missing name. Write a test
+> for it, regenerate the contract, run the full checks and show me the diff. Keep it local.
 
 | Choice | Why it helps |
 | --- | --- |
-| **SQL, no ORM** | Queries are plain SQL run with asyncpg, next to the code that uses them, and a schema change is a numbered `.sql` file. An ORM saves people from writing SQL; for an agent that work is cheap, while an ORM adds a second language and queries generated out of sight. |
-| **Contracts that machines check** | Types on both sides, an OpenAPI schema committed with the code, TypeScript types generated from it and tests against a real PostgreSQL. When any of them drifts the CI fails, so a mistake shows up as a failed check instead of a bug in production. |
-| **Commands that never ask** | Every `make` target runs without prompts and ends with a reliable exit code and a summary of what passed and failed. |
-| **Instructions in the repository** | Each project has an `AGENTS.md` (Claude Code reads it through `CLAUDE.md`; Codex, Cursor and others read it directly), skills for its usual tasks, such as changing the API or shipping a change, and links to the skills that FastAPI, Typer and Logfire ship in their packages, so the agent follows the versions the project has installed. |
-| **Issues that say how much model they need** | Work is written as GitHub issues for agents, and each one states a level (`light`, `standard`, `demanding`) that `AGENTS.md` maps to a model tier and effort. The most capable model goes where a mistake is expensive, lighter ones do the rest, and the same checks guard every level. |
-| **A way of working that every session can read** | Each task runs in a new session that has seen no earlier conversation, so the project's `AGENTS.md` says how work flows: issues with checkable "Done when" criteria, a label that means you approved one, what the agent decides alone and records in the pull request, the short list it asks first, and when it stops and reports. `make github-setup` creates the labels and the pinned queue issue, and the `take-the-next-issue` skill is the whole prompt of a session that works from it, started by you or by a schedule. |
-| **Cloud sessions that prepare themselves** | A session in a cloud container has no running Docker, an older npm and no way to download Playwright's browser. A hook in the repository runs `scripts/cloud-setup.sh` there: the image's PostgreSQL on the project's port, the installed Chrome for the browser tests, then `make setup`. `make check` then means the same in the cloud as on your computer, and the CI runs that path so it does not rot. |
-| **Worktrees that run side by side** | Agents often work in several git worktrees of one project at once. They share the project's one local PostgreSQL, each worktree with its own databases, and the browser tests take a free port, so their `make setup` and `make check` runs never collide. |
-| **Production the agent can see** | Logfire is the agent's window into production. The project declares Logfire's MCP server for Claude Code and Codex in the region you choose, and a `look-at-production` skill says what to ask: is the commit I merged live and clean, what is failing, what is slow, what did the browser report. `obs status` answers the first from a terminal, with an exit code. A task ends when production confirms it. |
+| **A Python backend** | A FastAPI router per feature, typed functions for shared rules and plain parameterized SQL with asyncpg. Each schema change is a numbered migration. |
+| **Checks with exit codes** | Ruff, ty, pytest and the OpenAPI diff catch different errors. With a visor, the generated client, TypeScript, Vitest and Playwright check how it uses the API. |
+| **Small shared instructions** | Claude Code imports `AGENTS.md` through `CLAUDE.md`. Codex reads it directly. Skills and detailed guides load when needed. Lasting decisions live in Git under `notes/`, readable in Obsidian or any editor. |
+| **Long and parallel tasks** | `continue-work` records the owner, tested commit, remaining budget and next action. Use one coordinator, isolated worktrees and one writer per shared contract. Cloud setup preserves committed API files. |
+| **Optional GitHub queue** | Issues have a level and checkable “Done when” criteria. `approved` authorizes work on an issue. Publication and release are separate permissions. |
+| **Release verification** | Once authorized, `look-at-production` and the read-only Logfire integration help check the live commit. The CLI provides `obs status` for the same check. |
 
 New to working this way? [Developing with coding agents](https://ebotiab.github.io/full-stack-blueprint/concepts/coding-agents/) explains
 each practice from the start, [Contracts that machines check](https://ebotiab.github.io/full-stack-blueprint/concepts/contracts/) the
@@ -113,11 +140,13 @@ A project generated with the defaults, here called `my-app`:
 
 ```text
 my-app/
-├── AGENTS.md              instructions for coding agents (CLAUDE.md points here)
+├── AGENTS.md              entry point for coding agents (CLAUDE.md imports it)
+├── .agents/guides/        task-specific backend, frontend and operations notes
+├── notes/                 durable project decisions in Markdown
 ├── Makefile               setup · dev · check · fmt · types · migrate …
 ├── project.mk             the project's own make targets; updates never touch it
 ├── .agents/skills/        agent skills: change the API, ship a change, write an issue, take
-│                          the next issue, look at production, and links to the skills
+│                          the next issue, continue work, inspect production, and the skills
 │                          FastAPI, Typer and Logfire ship in their packages
 ├── .mcp.json, .codex/     Logfire's MCP server, declared for Claude Code and Codex
 ├── .claude/               the skills again (a link) and the hook that prepares a cloud session
@@ -164,7 +193,7 @@ Which answers suit which project: [Choosing your options](https://ebotiab.github
 | `project_slug` | from the name (`my-project`) | kebab-case: repository, CLI command, service names |
 | `package_name` | from the slug (`my_project`) | Python package, at most 58 characters, excluding Python keywords and standard-library modules (`class`, `calendar`, `email`) |
 | `env_prefix` | from the package (`MY_PROJECT_`) | prefix of the project's environment variables |
-| `description` | `A FastAPI API with a React visor.` | one sentence |
+| `description` | `A FastAPI API with a React visor.` or `A Python API built with FastAPI.` without a visor | one sentence |
 | `github_repo` | `your-github-user/<slug>` | `owner/name`; used for links, Logfire and Railway |
 | `commit_style` | `gitmoji` | `gitmoji` (one emoji + English summary), `plain` (English summary without emojis); commits, PR titles and squash subjects |
 | `docs` | `markdown` | `markdown` (the README), `zensical` (also a documentation site in `docs/`, published to GitHub Pages) |
@@ -227,7 +256,7 @@ scripts/check-worktree-databases.sh /tmp/fsb-worktrees                   # workt
 CLOUD_SESSION=1 scripts/check-combination.sh /tmp/fsb-cloud              # the cloud-session path: CI or a throwaway container only
 ```
 
-The CI (`.github/workflows/ci.yml`) runs eight combinations that cover every value of every option,
+The CI (`.github/workflows/ci.yml`) runs nine combinations that cover every value of every option,
 including default Gitmoji and plain messages and the US Logfire region in the
 Vercel/no-database row and the documentation site in the Railway and API-only rows, plus the
 name-length

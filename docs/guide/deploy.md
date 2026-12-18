@@ -59,11 +59,15 @@ What happens when a pull request merges into `main`:
 | --- | --- | --- |
 | `render` | Render, once the CI has passed | When the API starts |
 | `railway` | Railway, once the CI has passed ("Wait for CI") | Before the deploy, as Railway's pre-deploy command |
-| `fastapi_cloud` | The workflow `deploy-api.yml`, on every green `main` | When the API starts |
+| `fastapi_cloud` | The workflow `deploy-api.yml` after CI passes on the current `main` | When the API starts |
 | `vercel` | The workflow `deploy.yml` with a database; Vercel's Git integration without one | In the workflow, before the code goes live |
 
 When the API is elsewhere, Vercel deploys the visor when a push to `main` changes it. With the
 `vercel` target, the visor and the API deploy together.
+
+The two deployment workflows recheck the tip of `main` after waiting for the deployment slot.
+An older CI run that finishes late skips deployment. A manual run also requires the current
+`main`. For a rollback, verify schema compatibility before deploying a reviewed revert.
 
 ## 1. For every project
 
@@ -76,6 +80,14 @@ Create a project in an EU region (`aws-eu-central-1`). Copy two connection strin
 | --- | --- |
 | **Direct** | Render, Railway, FastAPI Cloud, and migrations |
 | **Pooled** (the host has `-pooler`) | The API on Vercel |
+
+### Supabase as PostgreSQL
+
+Use the same `DATABASE_URL` and the existing SQL history. For migrations use a direct connection
+or the shared session pooler on port 5432. The transaction pooler on 6543 cannot retain the
+session advisory lock. Before applying SQL, disable the Data API if only FastAPI should expose
+the data. The [provider comparison](../reference/engineering-review.md#neon-or-supabase) covers
+authorization, branches, preview isolation and runtime connections.
 
 ### Logfire
 
@@ -97,7 +109,7 @@ project's README says where the key goes.
 
 ### GitHub
 
-Protect `main`: require pull requests and the checks `Backend` and `Frontend`, and allow
+Protect `main`: require pull requests and the checks `Backend` and `Frontend`, and optionally allow
 auto-merge (Settings → General → "Allow auto-merge"). This is what lets a pull request merge
 itself when the checks pass, and never when they fail.
 
@@ -109,7 +121,7 @@ itself when the checks pass, and never when they fail.
 | `auth: oidc` | Create an application for the API at your identity provider, and one for the visor. Set the issuer and the audience on the API's platform, and the `VITE_OIDC_*` variables in Vercel. |
 | `email: smtp` | An SMTP provider with your sending domain verified. Set its `SMTP_*` settings and `EMAIL_FROM`, with the project's prefix, on the API's platform. `send-test-email` checks them. |
 | `jobs: postgres` (except on Railway) | A `CRON_SECRET` on the API's platform and in GitHub, and the repository variable `API_URL`. The workflow `jobs-tick.yml` then runs every 10 minutes. |
-| `agent: pydantic_ai` | The model provider's key on the API's platform: `ANTHROPIC_API_KEY` for the default model, or the variable of the provider in `<PREFIX>AI_MODEL`. Set a spending limit at the provider. |
+| `agent: pydantic_ai` | The model provider's key on the API's platform: `ANTHROPIC_API_KEY` for the default model, or the variable of the provider in `<PREFIX>AI_MODEL`. For anonymous access, enforce rate and spend limits before setting `<PREFIX>AGENT_ALLOW_PUBLIC=true`. Keep AI trace content disabled unless specifically approved. |
 | `docs: zensical` | In the repository's Settings → Pages, choose "GitHub Actions" as the source. GitHub Pages is public; a private repository needs a paid plan. |
 
 ## 2. For your target
@@ -142,13 +154,14 @@ itself when the checks pass, and never when they fail.
     2. `railway login`, then `railway link`.
     3. `railway config plan`, then `railway config apply`.
     4. In the dashboard: set `DATABASE_URL` (Neon, direct) and `LOGFIRE_TOKEN`, generate a
-       public domain, and turn on "Wait for CI".
+       public domain, and turn on "Wait for CI". With PostgreSQL jobs, use a service that stays
+       awake for periodic tasks. [Free services can sleep](https://railway.com/pricing).
 
 === "Vercel"
 
     1. Import the repository at <https://vercel.com/new>, with the repository root as the root
        directory. Vercel reads `vercel.json`.
-    2. Set `DATABASE_URL` (Neon, **pooled**) and `LOGFIRE_TOKEN`, for Production and Preview.
+    2. Set `DATABASE_URL` (Neon, **pooled**) and `LOGFIRE_TOKEN` using separate databases and credentials for Production and Preview.
     3. With a database, production deploys come from `deploy.yml`, which migrates first. Run
        `vercel link` and add the repository secrets `DATABASE_URL` (Neon, **direct**),
        `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
@@ -161,8 +174,9 @@ itself when the checks pass, and never when they fail.
    address for your project. If the real one differs, write it there.
 
 **Recommended: an origin secret.** It makes the API refuse `/api` requests that did not come
-through the visor's domain. Generate a value and set it twice: as `ORIGIN_SECRET` in the Vercel
-project, and as `<PREFIX>ORIGIN_SECRET` on the API's platform. Set both or neither.
+through the visor's proxy. Give Vercel Production and the production API the same value in
+`ORIGIN_SECRET` and `<PREFIX>ORIGIN_SECRET` respectively. Point previews at a separate test API
+with its own secret, or keep previews disabled. This secret is separate from user authentication.
 
 ## 3. Check that it is live
 

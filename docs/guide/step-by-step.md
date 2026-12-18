@@ -22,7 +22,7 @@ until you deploy.
 | Tool | What it does | How to install | Needed for |
 | --- | --- | --- | --- |
 | **git** and **make** | Keeps your code's history; runs the project's tasks | macOS: `xcode-select --install`<br>Ubuntu/Debian: `sudo apt install git make` | every project |
-| **uv** 0.9.17+ | Runs Python and installs its packages; it downloads the right Python by itself | `curl -LsSf https://astral.sh/uv/install.sh \| sh`<br>or `brew install uv` | every project |
+| **uv** 0.13+ recommended | Runs Python and installs its packages. Use a release that can find or download stable Python 3.15 | `curl -LsSf https://astral.sh/uv/install.sh \| sh`<br>or `brew install uv` | every project |
 | **Copier** 9.8+ | Generates the project from this template | `uv tool install copier` | every project |
 | **Node 26 LTS** (npm 11.10+) | Runs the visor's tools | [nodejs.org](https://nodejs.org), `brew install node@26` or `nvm install 26` | the visor |
 | **Docker Desktop** | Runs the local PostgreSQL; start it once after installing | [docs.docker.com/get-docker](https://docs.docker.com/get-docker/) | the database |
@@ -160,8 +160,8 @@ Summary
   ok    File names unique ignoring case (0s)
   ok    Python format (ruff format) (0s)
   ok    Python lint (ruff check) (0s)
-  ok    Workflows (zizmor) (2s)
   ok    Python types (ty) (0s)
+  ok    Workflows (zizmor) (2s)
   ok    OpenAPI schema up to date (backend/openapi.json) (2s)
   ok    Python tests (pytest + PostgreSQL) (4s)
   ok    Agent instructions and skills (AGENTS.md, .agents/skills) (0s)

@@ -12,8 +12,8 @@
 # CLOUD_SESSION=1 checks the path of a cloud coding session instead: the project's
 # scripts/cloud-setup.sh runs as its SessionStart hook would (it starts the machine's own
 # PostgreSQL on the project's port, updates npm, points Playwright at the installed Chrome and
-# runs `make setup`), then `make check`. It changes the machine (PostgreSQL's port, the global
-# npm): use it in the CI or in a throwaway Linux container, with Docker stopped.
+# runs `make setup`), then `make check`. Use a disposable Linux environment with PostgreSQL
+# server tools, Chrome and no running Docker. No system service needs to be changed.
 #
 # When the script ends, passed or failed, it removes what `make setup` started in Docker
 # (PostgreSQL, Mailpit) together with its data: the project is throwaway, and a container left
@@ -58,6 +58,16 @@ git init -q -b main
 git add -A
 git -c user.name=template-ci -c user.email=template-ci@example.invalid commit -qm "Generate from template"
 
+make context
+# Budget the template's default instructions, leaving room for the project's own notes.
+# Projects keep their own Codex limit. This guard only applies to the generator.
+wc -lc AGENTS.md
+if [ "$(wc -l < AGENTS.md)" -gt 180 ] || [ "$(wc -c < AGENTS.md)" -gt 12288 ]; then
+  echo "Move task-specific guidance out of the generated AGENTS.md." >&2
+  exit 1
+fi
+bash -n scripts/cloud-setup.sh
+
 if [ "${CLOUD_SESSION:-}" = 1 ]; then
   if docker info >/dev/null 2>&1; then
     echo "CLOUD_SESSION=1 checks the path without Docker: stop Docker first." >&2
@@ -65,31 +75,63 @@ if [ "${CLOUD_SESSION:-}" = 1 ]; then
   fi
   echo "==> scripts/cloud-setup.sh, as a cloud session's SessionStart hook runs it"
   env_file=$(mktemp)
-  result=$(CLAUDE_CODE_REMOTE=true CLAUDE_ENV_FILE="$env_file" bash scripts/cloud-setup.sh)
+  result=$(CLAUDE_CODE_REMOTE=true CLAUDE_ENV_FILE="$env_file" bash scripts/cloud-setup.sh 2>&1)
   echo "$result"
   if ! grep -q "ready: " <<<"$result"; then
-    cat "${TMPDIR:-/tmp}"/*-cloud-setup.log >&2
     exit 1
   fi
   # What the hook keeps for the session's later commands (E2E_CHROME_PATH).
   # shellcheck disable=SC1090
   . "$env_file"
+  # A resumed hook must not "repair" stale contracts and make a broken checkout look green.
+  cp backend/openapi.json "$env_file.schema"
+  echo '{}' > backend/openapi.json
+  bash scripts/cloud-setup.sh --force
+  grep -qxF '{}' backend/openapi.json
+  # The hook reports failures to the session. An explicit setup must also fail the job.
+  mv backend/uv.lock "$env_file.lock"
+  result=$(CLAUDE_CODE_REMOTE=true bash scripts/cloud-setup.sh)
+  grep -q 'missing backend/uv.lock' <<<"$result"
+  if bash scripts/cloud-setup.sh --force; then
+    echo "Setup accepted a missing lockfile" >&2
+    exit 1
+  fi
+  grep -qxF '{}' backend/openapi.json
+  mv "$env_file.lock" backend/uv.lock
+  mv "$env_file.schema" backend/openapi.json
 else
   echo "==> make setup"
   make setup
 fi
+# Commit only setup's expected outputs before verification. A check that rewrites one
+# of them or changes any other tracked file must fail the clean-worktree check below.
+artifacts=(backend/uv.lock backend/openapi.json)
+if [ -f frontend/package.json ]; then
+  artifacts+=(frontend/package-lock.json frontend/src/api/schema.d.ts)
+fi
+git add -- "${artifacts[@]}"
+git -c user.name=template-ci -c user.email=template-ci@example.invalid commit -qm "Lockfiles and generated API types"
+
+if [ ! -f frontend/package.json ]; then make check-python; fi
 echo "==> make check"
 make check
 
 # Open the repository root as VS Code does. The server must find backend imports without an
 # activated virtual environment, including when Pyright is the required CLI checker.
 echo "==> ty check (VS Code workspace root)"
-backend/.venv/bin/ty check
+backend/.venv/bin/ty check --error-on-warning
 
-# What setup generated (lockfiles, openapi.json, schema.d.ts) is committed too, as the project's
-# AGENTS.md asks; then the worktree must be clean.
-git add -A
-git -c user.name=template-ci -c user.email=template-ci@example.invalid commit -qm "Lockfiles and generated API types" || true
+# The Railway matrix row includes TypeScript. Validate IaC against the actual SDK
+# without credentials, contacting a Railway project or applying infrastructure changes.
+if [ -f .railway/railway.ts ] && [ -x frontend/node_modules/.bin/tsc ]; then
+  echo "==> Railway configuration types"
+  (
+    cd .railway
+    npm install --ignore-scripts --package-lock=false
+    ../frontend/node_modules/.bin/tsc --noEmit --target esnext --module nodenext --strict --skipLibCheck railway.ts
+  )
+fi
+
 if [ -n "$(git status --porcelain)" ]; then
   echo "make check left the worktree dirty:" >&2
   git status --short >&2

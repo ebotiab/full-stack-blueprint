@@ -19,7 +19,7 @@ The first six name things. The rest decide what the project has and where it run
 | `project_slug` | from the name (`my-project`) | kebab-case: repository, CLI command, service names |
 | `package_name` | from the slug (`my_project`) | Python package, at most 58 characters, excluding Python keywords and standard-library modules (`class`, `calendar`, `email`) |
 | `env_prefix` | from the package (`MY_PROJECT_`) | prefix of the project's environment variables |
-| `description` | `A FastAPI API with a React visor.` | one sentence |
+| `description` | `A FastAPI API with a React visor.` or `A Python API built with FastAPI.` without a visor | one sentence |
 | `github_repo` | `your-github-user/<slug>` | `owner/name`; used for links, Logfire and Railway |
 | `commit_style` | `gitmoji` | `gitmoji` (one emoji + English summary), `plain` (English summary without emojis); commits, PR titles and squash subjects |
 | `docs` | `markdown` | `markdown` (the README), `zensical` (also a documentation site in `docs/`, published to GitHub Pages) |
@@ -141,10 +141,10 @@ Background work kept in the project's PostgreSQL, with no queue service (no Redi
 - **Periodic tasks**: `Every(minutes=…)` or `Daily(at=…)`, in UTC. Each is queued once per
   period, however many instances or ticks there are.
 - **Who runs them**: the API process itself (`JOBS_IN_PROCESS`), `jobs work` as a dedicated
-  worker, and `/api/jobs/tick` (with `CRON_SECRET`) for a scheduler. Railway keeps the API
-  running, so the API does it all. Render, FastAPI Cloud and Vercel put an idle API to sleep or
-  run it as functions: there, `.github/workflows/jobs-tick.yml` calls the tick every 10 minutes,
-  for free.
+  worker, and `/api/jobs/tick` (with `CRON_SECRET`) for a scheduler. The Railway profile assumes
+  an always-on service for periodic work. Free services can sleep. On the other three targets,
+  `.github/workflows/jobs-tick.yml` requests a tick every 10 minutes. Schedules can be delayed
+  or skipped and can consume CI or hosting allowances.
 - **Tests** against the real PostgreSQL: retries, leases, concurrent workers, one run per period,
   the tick and the CLI.
 
@@ -166,10 +166,10 @@ with the Anthropic and OpenAI providers, light enough for serverless functions):
   variable (`ANTHROPIC_API_KEY`…), also read from `backend/.env` on your computer.
 - **`POST /api/agent`**: a question in, the typed answer out. It answers 503 until a key is set,
   422 past the limits, 504 past the time and 502 when the provider fails, without echoing the
-  provider's message. With `auth` it needs a signed-in user. Without, it is public, so set a
-  spending limit at the provider.
-- **Logfire** traces each run, model request and tool call. The traces keep the text of
-  questions and answers unless `<PREFIX>AGENT_TRACE_CONTENT=false`.
+  provider's message. With `auth` it needs a signed-in user. Without sign-in, set rate and
+  spend limits before opting in to anonymous access with `<PREFIX>AGENT_ALLOW_PUBLIC=true`.
+- **Logfire** traces each run, model request and tool call. AI content capture is off by default.
+  Only enable `<PREFIX>AGENT_TRACE_CONTENT=true` after a privacy review.
 - **Tests** never call a real model: `tests/conftest.py` blocks it. Pydantic AI's `TestModel`
   and `FunctionModel` cover the tool, the limits, a failing provider and the missing key.
 - **Skills**: `building-pydantic-ai-agents`, `logfire-evals` and `logfire-gateway`, linked from the
@@ -231,7 +231,8 @@ which fetches in a `useEffect`, and the visor has no library beyond React. `app`
   screen says (`src/api/errors.ts`).
 - **The example as two screens.** A list of messages with a form that adds one, and one message
   at `/messages/:id`. For them the example API gains `POST /api/messages` and
-  `GET /api/messages/{message_id}`; without a database it keeps the messages in memory.
+  `GET /api/messages/{message_id}`; without a database each app instance keeps only its last
+  50 messages in memory. Restarting loses those messages. Use PostgreSQL for persistence.
 - **Tests.** Playwright covers the list, the form, the refresh after a change, a refused message
   (422), a missing one (404), an unknown address, with sign-in the return to signing in on a 401
   and, with `auth=sessions`, the empty cache after signing out. Vitest covers `errors.ts`, and
@@ -295,27 +296,36 @@ Four details that apply across targets:
 
 ## Python editor and CI checker
 
-The template adopted **ty 1.1.0** for VS Code in both profiles. On 10 December 2026 this was
-the newest stable release eligible under the seven-day dependency policy. The exact development
-dependency in `backend/pyproject.toml` supplies the editor and CI through `backend/uv.lock`.
-Copier preserves a project's saved CI checker on update. [ty release](https://github.com/astral-sh/ty/releases/tag/1.1.0)
+New projects use **ty 1.4.0** in VS Code and as the single required Python type checker.
+This version was released on 10 December 2026 and clears the seven-day dependency delay.
+The editor and CI use the same `backend/uv.lock`. CI fails on warnings. Ruff also requires
+parameter and return annotations. [ty on PyPI](https://pypi.org/project/ty/1.4.0/)
+
+Copier keeps an existing `type_checker=pyright` selection. To move it to ty, start with a clean
+checkout, run `copier update --defaults --data type_checker=ty`, review the changes, run
+`make setup` and `make check` and commit the regenerated lock and contracts together.
+[How the tools were evaluated](engineering-review.md)
 
 ## Defaults and versions that will change
 
-One planned default change in `copier.yml`:
+Keep `api_deploy=render` as the default. It supports a Docker image and
+[Frankfurt](https://render.com/docs/regions). The [pre-deploy command](https://render.com/docs/deploys)
+requires a paid service, so the template also supports migrations during startup.
 
-- **`api_deploy: fastapi_cloud`** once FastAPI Cloud offers all of: an EU region, a Dockerfile or a
-  command that runs before start-up (for migrations), rollbacks that are no longer "coming soon",
-  and active usage-based billing. Until then Render is the default: Docker, Frankfurt, a free plan.
+Revisit `fastapi_cloud` when an EU region, a Dockerfile or a separate migration step and
+rollback support are confirmed for the target plan. [Usage pricing](https://fastapicloud.com/pricing/)
+is published. The [rollback guide](https://fastapicloud.com/docs/builds-and-deployments/rollbacks/)
+describes the workflow while the pricing table still labels it “Soon”. Check the account and
+test recovery. [Gradual migrations](https://fastapicloud.com/docs/builds-and-deployments/database-migrations/)
+need to support both application versions during a rollout.
 
-Two versions held back until every part of a project can run them:
+**Python 3.15** is pinned across the runtime, editor, CI, Docker, the standard-library name
+validator and the installed skill links. Vercel added [3.15 support](https://vercel.com/changelog/python-3-15-is-now-available-on-vercel)
+in December 2026. FastAPI Cloud uses the [project’s Python requirement](https://fastapicloud.com/docs/builds-and-deployments/install-dependencies/).
+Run `make setup` after an upgrade to rebuild the environment and refresh `backend/uv.lock`.
 
-- **Python 3.15** (released in October 2026) once every deploy target runs it: Vercel's Python
-  runtime listed 3.12 to 3.14 in November 2026, and FastAPI Cloud needs the same check. The version
-  is written in `backend/pyproject.toml` (`requires-python`, ruff's `target-version` and Pyright's
-  `pythonVersion` when selected), `ty.toml`, `backend/.python-version`, the workflows, the Dockerfile's base image,
-  the standard-library list in `copier.yml` and the paths of the library-skill links in
-  `template/.agents/skills/` (`python3.14`).
+One database upgrade is pending.
+
 - **PostgreSQL 19** (released on 19 November 2026) once it has its first minor release and Neon
   offers it for new projects. The version is written in `docker-compose.yml` (the image and the
   volume's name) and in the CI's `postgres` service.

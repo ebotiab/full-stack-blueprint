@@ -8,6 +8,10 @@ For a computer that already has the tools. First time? Follow
 You need [uv](https://docs.astral.sh/uv/), [Node 26](https://nodejs.org) and
 [Docker Desktop](https://docs.docker.com/get-docker/), running.
 
+For a Python-only API, add `--data with_frontend=false` to `copier copy`. You can skip Node.
+For a stateless API, also use `--data with_database=false` to skip Docker. The local API docs
+are at <http://localhost:8000/docs>. Leave `agent=none` unless the product calls a model.
+
 ## Six commands
 
 ```bash

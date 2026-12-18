@@ -63,7 +63,7 @@ You need no cloud account until step 4.
 
 - :lucide-server: **An API**
 
-    FastAPI on Python 3.14, plain SQL with asyncpg, SQL migrations and a small command-line tool.
+    FastAPI on Python 3.15, plain SQL with asyncpg, SQL migrations and a small command-line tool.
 
 - :lucide-monitor: **A visor** *(optional)*
 
@@ -130,14 +130,14 @@ flowchart TD
     agent -. "asks, through its MCP server" .-> logfire
 ```
 
-**How a change reaches production.** You ask once. The rest happens without you.
+**How a change reaches production.** Grant publication and release permissions separately.
 
 <div class="flow" markdown>
 
 1. **You ask** for a change.
 2. **The agent** writes the code and its tests, and runs `make check`.
 3. **A pull request** opens. The CI runs the same checks.
-4. **It merges itself** into `main`, and that deploys.
+4. **You authorize a merge** into `main`, which deploys the change.
 5. **The agent confirms** in Logfire that the commit is live and clean.
 
 </div>

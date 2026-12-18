@@ -69,6 +69,20 @@ make -s db-up
 cmp "$work/expected" backend/.env
 echo "Worktree database names are disjoint and existing settings are preserved."
 
+# Local make commands must not inherit a remote admin connection. The project-specific key
+# also wins over DATABASE_URL and both forms in .env when pydantic-settings loads the CLI.
+cat > "$work/bin/uv" <<'STUB'
+#!/usr/bin/env bash
+printf '%s %s\n' "$*" "$WT_FEATURE_A_TEST_DATABASE_URL"
+STUB
+chmod +x "$work/bin/uv"
+WT_FEATURE_A_TEST_DATABASE_URL=postgresql://remote/example DATABASE_URL=postgresql://other/db \
+  make -s dev > "$work/local.log"
+grep -qF "migrate $pg/$dev" "$work/local.log"
+grep -qF "uvicorn wt_feature_a_test.api.main:app --reload --port 8000 $pg/$dev" "$work/local.log"
+cmp "$work/expected" backend/.env
+echo "Local migrations and the dev server use this checkout even with a remote URL in the shell."
+
 # In a fresh worktree db-up writes backend/.env. A failed db-up must stop the migration:
 # otherwise the CLI uses the main checkout's development database. Skip host tool checks
 # here and record uv calls so this failure path runs without Docker or a real database.

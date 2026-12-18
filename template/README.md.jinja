@@ -8,11 +8,11 @@ The template never changes them, so `copier update` cannot conflict there ("Temp
 <!-- project:start -->
 <!-- project:end -->
 
-- **API**: FastAPI on Python 3.14{% if with_database %}, PostgreSQL through asyncpg with plain SQL migrations{% endif %}, traces in Logfire.
+- **API**: FastAPI on Python 3.15{% if with_database %}, PostgreSQL through asyncpg with plain SQL migrations{% endif %}, traces in Logfire.
 {%- if with_frontend %}
 - **Visor**: Vite + React + TypeScript{% if ui == 'tailwind' %} + Tailwind CSS 4{% endif %}, calling the API through a client typed from its OpenAPI schema{% if visor == 'app' %}; screens with their own addresses (React Router) that read and change data through typed query hooks (TanStack Query){% endif %}.
 {%- endif %}
-- **Deploy**: {% if api_deploy == 'render' %}the API on Render{% elif api_deploy == 'railway' %}the API on Railway{% elif api_deploy == 'fastapi_cloud' %}the API on FastAPI Cloud{% else %}{% if with_frontend %}visor and API together on Vercel{% else %}the API on Vercel{% endif %}{% endif %}{% if with_frontend and api_deploy != 'vercel' %}, the visor on Vercel{% endif %}{% if with_database %}, the database on Neon{% endif %}.
+- **Deploy**: {% if api_deploy == 'render' %}the API on Render{% elif api_deploy == 'railway' %}the API on Railway{% elif api_deploy == 'fastapi_cloud' %}the API on FastAPI Cloud{% else %}{% if with_frontend %}visor and API together on Vercel{% else %}the API on Vercel{% endif %}{% endif %}{% if with_frontend and api_deploy != 'vercel' %}, the visor on Vercel{% endif %}{% if with_database %}, PostgreSQL on Neon by default{% endif %}.
 
 Working with a coding agent? It reads [AGENTS.md](AGENTS.md), which has the layout, the commands
 and the conventions; this README covers the same ground for people.
@@ -31,7 +31,8 @@ The API documentation is at http://localhost:8000/docs while `make dev` runs. No
 credentials locally: Logfire sends nothing without a token{% if with_database %}, and the database is the local container{% endif %}.
 {%- if agent == 'pydantic_ai' %} The
 agent (`POST /api/agent`) answers 503 until you put a model key in `backend/.env` (`ANTHROPIC_API_KEY`
-for the default model, `{{ env_prefix }}AI_MODEL` to change it).{% endif %}
+for the default model, `{{ env_prefix }}AI_MODEL` to change it).{% if auth == 'none' %}
+Anonymous calls also require `{{ env_prefix }}AGENT_ALLOW_PUBLIC=true`. Set rate and spend limits first.{% endif %}{% endif %}
 Optional local settings: `backend/.env.example`{% if with_frontend %} and `frontend/.env.example`{% endif %}.
 {%- if with_database and docs != 'zensical' %}
 {% include 'includes/readme/worktrees.md.jinja' %}
@@ -44,7 +45,10 @@ http://localhost:8025 (`make setup` and `make dev` start it with PostgreSQL). No
 
 | Command | What it does |
 | --- | --- |
+| `make context` | Shows the checkout, commit, package{% if with_database %}, local database name{% endif %} and changed paths. |
 | `make check` | Formatting, lint, types, API contract, tests{% if with_frontend %}, build and Playwright{% endif %}: what the CI runs. |
+| `make check-python` | Quick feedback from Ruff, {{ type_checker }} and pytest{% if with_database %} without the database tests{% endif %}. Needs only uv and the committed lockfile. |
+| `make bootstrap` | Install dependencies{% if with_database %} and migrate locally{% endif %} without regenerating the API contract. |
 | `make test` | pytest{% if with_frontend %} and Vitest; `make e2e` runs Playwright{% endif %}. |
 | `make coverage` | The backend lines that no test runs (a report, no threshold). |
 | `make fmt` | Formats and auto-fixes the code. |

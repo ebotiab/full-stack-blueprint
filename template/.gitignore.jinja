@@ -24,8 +24,13 @@ playwright-report/
 {% endif -%}
 # Local settings and secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.*.example
+.claude/settings.local.json
+CLAUDE.local.md
+.obsidian/
+.trash/
 .vercel/
 {%- if api_deploy == 'fastapi_cloud' %}
 .fastapicloud/

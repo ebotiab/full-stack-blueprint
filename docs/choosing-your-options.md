@@ -73,7 +73,7 @@ flowchart TD
     llm -- No --> noagent[agent: none]
     agent --> where{Where should<br/>the API run?}
     noagent --> where
-    where -- "Default: always on, in the EU" --> render[api_deploy: render]
+    where -- "Default: Docker in the EU" --> render[api_deploy: render]
     where -- "One URL with the visor,<br/>serverless" --> vercel[api_deploy: vercel]
     where -- "Pre-deploy migrations,<br/>infrastructure as code" --> railway[api_deploy: railway]
     where -- "FastAPI's own cloud" --> fc[api_deploy: fastapi_cloud]
@@ -184,9 +184,11 @@ or by a scheduled call. No Redis, no queue service. **Default: `none`.**
 | Something runs on a schedule: imports, syncs, digests, cleanups | Short best-effort work after the response is enough (FastAPI's `BackgroundTasks`) |
 | A request starts work that takes longer than a page should wait | Jobs last hours: use a dedicated worker or queue service from the start |
 
-On Railway the always-on API runs the jobs. On Render, FastAPI Cloud and Vercel a free GitHub
-Actions schedule calls the API every 10 minutes. So periodic tasks run within about 10 minutes
-of their time, and queued jobs still start right after the request. It needs the database.
+The Railway profile uses the API process. Choose an always-on service for periodic work.
+Free services can sleep, and polling can consume the allowance. On Render, FastAPI Cloud and
+Vercel the generated GitHub Actions schedule requests a tick every 10 minutes. GitHub may delay
+or skip a run. Check included minutes and compute costs before enabling it. For strict timing
+use a dedicated worker and monitor its progress. All profiles need PostgreSQL for these jobs.
 
 ### 🧠 `agent`: an LLM agent
 
@@ -199,8 +201,9 @@ Logfire traces and offline tests, so the agent code starts from a working base. 
 | You want agent runs traced and tested from the first commit | You will call a model from a script outside the API |
 
 It needs a model provider's key in production: `ANTHROPIC_API_KEY` for the default model.
-Without one the route answers 503 and everything else works. Without `auth` the route is public,
-so set a spending limit at the provider. It works with or without the database.
+Without a key it answers 503. With `auth=none`, enabling anonymous access also requires
+`<PREFIX>AGENT_ALLOW_PUBLIC=true`. Set rate and spending limits first. AI trace content is off
+by default. Leave `agent=none` for a project that only uses AI to write its code.
 
 ### 🚀 `api_deploy`: where the API runs
 
@@ -208,13 +211,17 @@ The visor always goes on Vercel and proxies `/api`, so the browser sees a single
 
 | | 🟣 `render` (default) | ▲ `vercel` | 🚂 `railway` | ⚡ `fastapi_cloud` |
 | --- | --- | --- | --- | --- |
-| **How it runs** | A Docker container, always on (sleeps on the free plan) | Python functions next to the visor, one project and one URL | A Docker container | FastAPI's own platform, deployed from GitHub Actions |
-| **Region** | Frankfurt | Frankfurt (`fra1`) | Amsterdam | No EU region yet |
+| **How it runs** | A Docker container that sleeps on the free plan | Python functions next to the visor, one project and one URL | A Docker container | FastAPI's own platform, deployed from GitHub Actions |
+| **Region** | Frankfurt | Frankfurt (`fra1`) | Amsterdam | Confirm region availability for the app |
 | **Migrations** | At start-up | In a deploy workflow, before the code goes live | Pre-deploy command | At start-up |
-| **Best for** | Most projects: simple, EU, free plan to start | Hobby and low-traffic apps; one URL for everything | Teams that want infrastructure as code and pre-deploy steps | Following FastAPI's platform as it matures |
-| **Keep in mind** | Free plan: the first request after 15 idle minutes takes about a minute | Cold starts; long jobs and WebSockets do not fit functions | Usage-based billing, no free plan | Rollbacks and some features are still "coming soon" |
+| **Best for** | Most projects: simple, EU, free plan to start | Hobby and low-traffic apps; one URL for everything | Teams that want infrastructure as code and pre-deploy steps | Managed Python builds and automatic scale-to-zero |
+| **Keep in mind** | Free plan: the first request after 15 idle minutes takes about a minute | Cold starts; long jobs and WebSockets do not fit functions | Free services can sleep. Always-on workloads need a suitable plan. | Confirm rollback availability before relying on it. |
 
-Every target has a free or trial way to start, and the deploy files of the others are not generated.
+Review the provider terms for your workload. [Render Free](https://render.com/docs/free)
+sleeps after inactivity. [Railway Free](https://railway.com/pricing) has usage limits.
+[Vercel Hobby](https://vercel.com/docs/plans/hobby) is for personal, non-commercial work.
+[FastAPI Cloud](https://fastapicloud.com/pricing/) has a Hobby plan and usage charges on Pro.
+Only your selected API target's deploy files are generated.
 
 ### 🔭 `logfire_region`: where your Logfire account lives
 

@@ -32,10 +32,12 @@ the working tree, uncommitted changes included:
 `<dir>` is a folder that does not exist yet, such as `/tmp/fsb-a`. The first three take a few
 minutes each: run them once, at the end, in the background.
 
-!!! warning "`CLOUD_SESSION=1` changes the machine it runs on"
-
-    It moves PostgreSQL's port and updates the global npm. Keep it to the CI or to a throwaway
-    Linux container.
+Use an isolated Linux runner for `CLOUD_SESSION=1`. Supply PostgreSQL server tools and an
+installed browser when selected. The hook can create a private cluster in temporary storage
+and install npm under the runner's home directory. It preserves system services. The job
+also checks that a second setup preserves a stale contract for CI to detect and reports
+a missing lock. Only expected setup artifacts are committed before verification. A check that
+rewrites tracked files fails the run.
 
 ### What the CI runs
 
@@ -44,7 +46,8 @@ a new release of a dependency can break new projects without any commit here.
 
 | Job | What it does |
 | --- | --- |
-| Eight combinations | Each runs a generated project's `make setup` and `make check`, then runs ty from the repository root with the editor's environment. |
+| Nine combinations | Each runs a generated project's `make setup` and `make check`, then runs ty from the repository root as an editor compatibility check. The matrix checks the generated instruction budget and type-checks Railway's configuration against its SDK. |
+| Production image | The Python-only agent row builds from a private checkout and runs the API as the image user with networking disabled. It checks startup, health and the anonymous model endpoint. |
 | Cloud session | Makes a runner look like a cloud coding session (Docker stopped, an older npm), then runs the generated `scripts/cloud-setup.sh` and `make check`. |
 | Every name length | Generates the backend for each package-name length and runs ruff. |
 | Update | `copier update` applies cleanly. It also runs the fast checks: skills, file names, worktree databases, commit styles, the GitHub set-up. |

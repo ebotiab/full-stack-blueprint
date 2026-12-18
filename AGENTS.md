@@ -29,17 +29,18 @@ Neon or Logfire without the user's explicit go-ahead.
   carry the `.jinja` suffix; use single quotes inside names). `template/.claude/skills` is a
   symlink to `template/.agents/skills` (`_preserve_symlinks`). Next to the project's own skills,
   `template/.agents/skills/` holds relative symlinks to skills that dependencies ship
-  (`../../backend/.venv/lib/python3.14/site-packages/<package>/.agents/skills/<name>`), broken
+  (`../../backend/.venv/lib/python3.15/site-packages/<package>/.agents/skills/<name>`), broken
   until `make setup`; the generated `scripts/check-skills.sh` (in `make check`) checks them, and
   that Codex and Claude Code find the same instructions (`AGENTS.md`, `CLAUDE.md`'s `@AGENTS.md`,
-  the `.claude/skills` link) and that Codex reads all of `AGENTS.md`: it cuts the file at
-  `project_doc_max_bytes`, 32 KiB by default, which the generated `.codex/config.toml` raises to
-  64 KiB because the largest combination renders about 36 kB. The CI's `update` job runs it on
-  this repository too (`bash template/scripts/check-skills.sh .`), and the generated
-  `scripts/check-file-names.sh` (two names in one directory that differ only in case).
-  `template/.claude/settings.json` is the generated project's own (the hook that prepares a cloud
-  session), not this repository's; `template/.mcp.json.jinja` and `template/.codex/` declare
-  Logfire's MCP server for Claude Code and Codex (`.codex/config.toml` also holds that limit).
+  the `.claude/skills` link) and that the on-demand guides, `continue-work` skill and decision
+  notes exist. Keep generated `AGENTS.md` under 12 KiB and at most 180 lines (checked by
+  `scripts/check-combination.sh`), leaving space for the owner below Codex’s 32 KiB default.
+  Add task-specific material to `template/.agents/guides/` or a skill. The CI's `update` job
+  also checks this repository with `bash template/scripts/check-skills.sh .` and
+  `bash template/scripts/check-file-names.sh .`.
+  `template/.claude/settings.json` configures the generated cloud hook. `template/.mcp.json.jinja`
+  and `template/.codex/` declare Logfire's MCP server for Claude Code and Codex.
+- `includes/workflows/` shares the current-revision check before production deployments.
 - `includes/readme/`: the sections of a project's documentation, as Jinja parts outside
   `template/` (so Copier never writes them). With `docs=markdown` the generated README includes
   them all; with `docs=zensical` the site's pages do, and the README stays short.
@@ -63,7 +64,7 @@ Neon or Logfire without the user's explicit go-ahead.
   background; `reference/` has what each option adds. `uvx zensical@0.1.4 serve` previews it
   (under `/full-stack-blueprint/`); `uvx zensical@0.1.4 build --strict` is what the CI runs.
 - `.github/dependabot.yml`: weekly updates of the actions this repository's CI uses.
-- `.github/workflows/ci.yml`: eight combinations that cover every value of every option, the
+- `.github/workflows/ci.yml`: nine combinations that cover every value of every option, the
   name-length check, the update check (with the GitHub set-up check) and the cloud-session job.
 - `.github/workflows/release.yml` and `.github/release.yml`: at every pushed tag, publish the
   GitHub Release; its notes open with the tag's message and list the pull requests merged since
@@ -112,7 +113,7 @@ Neon or Logfire without the user's explicit go-ahead.
   conditional name such as `{% if agent == 'x' %}name{% endif %}` works) only when its whole
   purpose fits every project that gets the link: not `logfire-setup`, `logfire-infrastructure`
   or `migrating-*`. Where its advice differs from the project's conventions, name the difference
-  in the generated `AGENTS.md` ("Library skills are generic; this file wins"). Skills that
+  in the generated `.agents/guides/libraries.md`, linked from `AGENTS.md`. Skills that
   live only in other repositories are listed in the generated README, never copied or fetched.
 - **A new option or value** goes into at least one row of the CI matrix, the README's table and
   `docs/reference/options.md` (with `docs/choosing-your-options.md` when it is a decision).
@@ -123,7 +124,9 @@ Neon or Logfire without the user's explicit go-ahead.
   Markdown, no admonitions): generated projects link to them there.
 - **Nothing from any particular project** (domain names, data, people) enters the template.
 - **Versions.** Python dependencies use lower bounds in `pyproject.toml.jinja` except ty, pinned
-  exactly so VS Code and CI share a diagnostic version. The visor's dependencies use
+  exactly so VS Code and CI share a diagnostic version. Keep the temporary FastAPI upper
+  bound until the instrumented startup test passes on a newer release. See
+  `docs/reference/engineering-review.md` for the reproduction. The visor's dependencies use
   caret ranges except `oxfmt` (exact: beta formatter), `oxlint-tsgolint` (tilde: its version
   follows TypeScript's, 7.0.x with TypeScript 7.0) and `openapi-typescript`, run with `npx` at
   an exact version because it needs TypeScript 5's compiler API and the project uses TypeScript 7.
@@ -136,12 +139,11 @@ Neon or Logfire without the user's explicit go-ahead.
   Check the current docs of a platform before changing its deploy files; Railway's
   `railway.json` is deprecated (cutoff 2026-12-01), hence `.railway/railway.ts`.
 - **Planned default change.** `api_deploy` becomes
-  `fastapi_cloud` when it has an EU region, a Dockerfile or pre-start command, rollbacks and
-  usage-based billing. Update its default in `copier.yml` and the section
+  `fastapi_cloud` when it has a confirmed EU region, a Dockerfile or pre-start command
+  and available rollbacks. Usage pricing is published. Update `copier.yml` and the section
   "Defaults and versions that will change" of `docs/reference/options.md`.
-  Two versions are held back: Python 3.15 until every deploy target runs it (Vercel's Python
-  runtime, FastAPI Cloud) and PostgreSQL 19 until its first minor release and Neon offer it. The
-  same section lists where each version is written. openapi-typescript (maintenance mode)
+  Use Python 3.15. Hold PostgreSQL 19 until its first minor release and Neon offer it. The
+  same section lists where versions are written. openapi-typescript (maintenance mode)
   gives way to openapi-typesafe at its 1.0, with `openapi-fetch` and, in `visor=app`,
   `openapi-react-query`; that section says how.
 - **Pull requests**: small, one task each, a description with what, why, what to review and which

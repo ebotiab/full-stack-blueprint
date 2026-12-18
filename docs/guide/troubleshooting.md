@@ -30,8 +30,8 @@ Summary
   ok    File names unique ignoring case (0s)
   ok    Python format (ruff format) (0s)
   ok    Python lint (ruff check) (0s)
-  ok    Workflows (zizmor) (0s)
   ok    Python types (ty) (0s)
+  ok    Workflows (zizmor) (0s)
   FAIL  OpenAPI schema up to date (backend/openapi.json) (2s)
   FAIL  Python tests (pytest + PostgreSQL) (3s)
   ok    Agent instructions and skills (AGENTS.md, .agents/skills) (0s)
@@ -55,7 +55,9 @@ Here a field of the example route was renamed, and nothing else followed.
 | `make doctor` reports a problem | Run the fix it prints under the failed line, then run `make doctor` again. |
 | Docker is installed but nothing starts | Open Docker Desktop and wait until it says it is running. |
 | The PostgreSQL port is taken (another project uses 5434) | Move the project to a free port: commit your work, then `copier update --defaults --data postgres_port=5544`. For a new project, pass the same `--data` when you generate it. |
-| Docker says the name `<slug>-postgres` is already in use | The container belongs to another Compose project, often from before an update. `make doctor` prints the command that removes it. The data stays in its volume. `make setup` then starts a new local database and migrates it. |
+| Docker says the name `<slug>-postgres` is already in use | Check ownership with `make doctor`. For an independent project choose a distinct `COMPOSE_PROJECT_NAME` and free ports or use an isolated runner. Keep other checkouts' containers and volumes intact. |
+| uv cannot find stable Python 3.15 | Run `uv python list 3.15`. Update uv to refresh its download catalog or supply a supported 3.15 interpreter. |
+| A build behind a trusted TLS proxy fails with `UnknownIssuer` | For the Render or Railway Dockerfile, pass your organization’s approved CA bundle with `docker build --secret id=ca_bundle,src=/path/to/bundle.pem backend`. It is mounted only during installation. Keep TLS verification enabled. |
 | uv or npm cannot find a version that exists | The project only installs releases that are at least 7 days old, as a protection against compromised packages. Use a version that is a week old. |
 | The browser cannot open `http://127.0.0.1:5173` | Open <http://localhost:5173> instead. On some systems the visor's server listens on `localhost` only. |
 | `make dev` says a port is in use | Another program has port 8000 or 5173. Choose others: `make dev API_PORT=8001 WEB_PORT=5174`. |
@@ -86,7 +88,7 @@ Two more that are not steps:
 
 | Symptom | What to do |
 | --- | --- |
-| A pull request does not merge by itself | `main` is not protected yet, or auto-merge is not allowed. [Deploy](deploy.md#github) has the two settings. |
+| A pull request does not merge by itself | Check authorization first, then branch protection and auto-merge settings. [Deploy](deploy.md#github) has the two settings. |
 | `gh pr merge --auto` answers "clean status" | The CI already passed, so there is nothing to wait for. Merge with `gh pr merge --squash`. |
 | Two pull requests collide on a migration number or on `openapi.json` | Take them one at a time. In the second branch, merge `main`, give your migration the next free number and run `make types`. |
 
@@ -103,8 +105,8 @@ Two more that are not steps:
 
 | Symptom | What to do |
 | --- | --- |
-| The session starts with "NOT fully ready" | The line names what failed and the log. The agent fixes that first, and adds the fix to `scripts/cloud-setup.sh` so that the next session does not hit it. |
-| `gh pr` or `gh issue` is refused | The session's GitHub access does not include them. The agent uses `gh api` instead: the `ship-a-change` skill has each command. |
+| The session starts with "NOT fully ready" | Read the local log, address the reported cause and rerun `bash scripts/cloud-setup.sh --force`. It exits nonzero on failure. Restore missing lockfiles from the project history after checking the diff. |
+| `gh pr` or `gh issue` is refused | Check the allowed actions and credentials. Use the supported GitHub interface only within those permissions. Return a local handoff for a read-only session. |
 
 ## Updating
 
